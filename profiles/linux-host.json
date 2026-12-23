@@ -1,0 +1,16 @@
+{
+  "jakplyn": "profile/1",
+  "id": "linux-host",
+  "name": "Linux Host Sensors",
+  "version": "2.0.0",
+  "author": "JAKPLYN",
+  "category": "hardware",
+  "description": "Shows the CPU temperature, load and memory of any Linux server. Changes no settings.",
+  "detect": [ { "os": "linux" } ],
+  "apply": {},
+  "sensors": [
+    { "id": "cpu", "label": "CPU", "unit": "C", "glob": "/sys/class/thermal/thermal_zone*/temp", "scale": 0.001, "reduce": "max", "min": 1, "max": 120 },
+    { "id": "load", "label": "Load (1 min)", "file": "/proc/loadavg" },
+    { "id": "memory", "label": "Memory", "unit": "MB", "file": "/proc/meminfo", "scale": 0.0009765625 }
+  ]
+}

@@ -11,6 +11,66 @@
       "author": "JAKPLYN",
       "url": "https://raw.githubusercontent.com/tcbmeep/jakplyn-addons/main/trailers/trailers.js",
       "sha256": "584bda08aebcb5c27650c2d98611622272a1a77573b0f142fb59f3d1624868c7"
+    },
+    {
+      "id": "theme-songs",
+      "name": "TV Theme Songs",
+      "version": "2.0.0",
+      "kind": "script",
+      "description": "Plays a show's own theme file (theme.mp3 and similar) when it has one, otherwise downloads the theme with yt-dlp and saves a loudness-normalised MP3 with ffmpeg. Brings its own yt-dlp and deno.",
+      "author": "JAKPLYN",
+      "url": "https://raw.githubusercontent.com/tcbmeep/jakplyn-addons/main/theme-songs/theme-songs.js",
+      "sha256": "328ac464469481e89a9b52e015bbc8ec6b56fb6e86d64f748a1f7843be211c20"
+    },
+    {
+      "id": "live-channels",
+      "name": "24/7 Live Channels",
+      "version": "2.0.0",
+      "kind": "script",
+      "description": "Builds 24/7 genre, decade and TV channels from your own library, with a fixed 48-hour schedule that is rebuilt every day.",
+      "author": "JAKPLYN",
+      "url": "https://raw.githubusercontent.com/tcbmeep/jakplyn-addons/main/live-channels/live-channels.js",
+      "sha256": "a26634b74f34100a3166bf42b19ab650f30be0e9ace51e737b64ecc2955c11f8"
+    },
+    {
+      "id": "live-news",
+      "name": "Official Direct HLS News",
+      "version": "2.0.0",
+      "kind": "script",
+      "description": "Free official 24/7 broadcaster HLS news streams, played directly by clients with no server transcoding.",
+      "author": "JAKPLYN",
+      "url": "https://raw.githubusercontent.com/tcbmeep/jakplyn-addons/main/live-news/live-news.js",
+      "sha256": "126d1e723b9194fa2638f0583f5e4fd0a5f9f8d54efae71a8c38960cc1474c9c"
+    },
+    {
+      "id": "opensubtitles",
+      "name": "OpenSubtitles Downloader",
+      "version": "2.0.0",
+      "kind": "script",
+      "description": "Downloads missing subtitles from OpenSubtitles.com using your own API key. Matches by file fingerprint and TMDb/IMDb id, never by title alone.",
+      "author": "JAKPLYN",
+      "url": "https://raw.githubusercontent.com/tcbmeep/jakplyn-addons/main/opensubtitles/opensubtitles.js",
+      "sha256": "d63be3f214104fa1f3c0980e268abd6dd73d3eddbac38ab91c81107d536c34cf"
+    },
+    {
+      "id": "wd-pr4100",
+      "name": "WD My Cloud PR4100",
+      "version": "2.0.0",
+      "kind": "profile",
+      "description": "Sets playback to what the PR4100's Intel N3710 GPU supports (VA-API H.264 encoding; no HEVC, AV1 or VA-API tone mapping) and puts the earlier settings back when switched off. Shows the fan speed and board temperature from WD's own fan service.",
+      "author": "JAKPLYN",
+      "url": "https://raw.githubusercontent.com/tcbmeep/jakplyn-addons/main/profiles/wd-pr4100.json",
+      "sha256": "d5c76b031cc388d6a2383767e602a2791bb992da1e40743fe0342bc43dd12817"
+    },
+    {
+      "id": "linux-host",
+      "name": "Linux Host Sensors",
+      "version": "2.0.0",
+      "kind": "profile",
+      "description": "Shows the CPU temperature, load and memory of any Linux server. Changes no settings.",
+      "author": "JAKPLYN",
+      "url": "https://raw.githubusercontent.com/tcbmeep/jakplyn-addons/main/profiles/linux-host.json",
+      "sha256": "c6ebe07a6d90c177e533090dbc3f124a4bd0a95b52ee8fc19cd945c44423876d"
     }
   ]
 }

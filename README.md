@@ -28,6 +28,12 @@ https://raw.githubusercontent.com/tcbmeep/jakplyn-addons/main/trailers/trailers.
 | Add-on | What it does | Needs |
 |---|---|---|
 | [Movie Trailers](trailers/trailers.js) | A **Trailers** button on movies (Roku and web). Plays the movie's own trailer file if there is one (`Movie (2020)/trailers/*.mp4` or `Movie (2020)-trailer.mp4`), otherwise downloads it with yt-dlp as H.264/AAC MP4. Optional nightly download job. | The server's ffmpeg. yt-dlp and deno are downloaded by the add-on itself. |
+| [TV Theme Songs](theme-songs/theme-songs.js) | Plays a show's theme while you browse it. Uses the show's own `theme.mp3` (or `.m4a`, `.flac`, `.ogg`, `.wav`) if there is one, otherwise downloads it with yt-dlp and saves a loudness-normalised MP3. Optional nightly download job. | The server's ffmpeg. yt-dlp and deno are downloaded by the add-on itself. |
+| [24/7 Live Channels](live-channels/live-channels.js) | Genre, decade and TV channels built from your own library, with a 48-hour schedule rebuilt daily. Admins can hide channels. | Nothing. |
+| [Official Direct HLS News](live-news/live-news.js) | Free 24/7 broadcaster news streams that players open directly (no transcoding on the server). | Nothing. |
+| [OpenSubtitles Downloader](opensubtitles/opensubtitles.js) | Downloads missing subtitles in your languages, matched by file fingerprint or TMDb/IMDb id, never by title alone. Saves them next to the video and never replaces a file. | A free OpenSubtitles.com API key. |
+| [WD My Cloud PR4100](profiles/wd-pr4100.json) | Device profile: sets playback to what the PR4100's GPU can do (VA-API H.264) and shows its fan speed and temperatures. Switches on only on a PR4100. | Nothing. |
+| [Linux Host Sensors](profiles/linux-host.json) | Device profile: shows CPU temperature, load and memory on any Linux server. Changes no settings. | Nothing. |
 
 ## How it stays safe
 
@@ -36,7 +42,8 @@ https://raw.githubusercontent.com/tcbmeep/jakplyn-addons/main/trailers/trailers.
 - `repository.json` carries a SHA-256 checksum for every add-on. The server refuses a file
   whose checksum does not match, and refuses to load an installed add-on that changed on disk.
 - Code add-ons run in a sandbox inside the server. They can only reach the library, the
-  network hosts, ffmpeg and the programs their manifest declares.
+  network hosts, ffmpeg and the programs their manifest declares. Writing next to your videos
+  needs its own permission (`subtitles`), which only adds new subtitle files.
 - Programs an add-on brings (such as yt-dlp) are pinned to a download link and SHA-256 for each
   platform. They run with the same access as the server, which the approval screen says.
 

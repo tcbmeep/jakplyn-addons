@@ -1,0 +1,30 @@
+{
+  "jakplyn": "profile/1",
+  "id": "wd-pr4100",
+  "name": "WD My Cloud PR4100",
+  "version": "2.0.0",
+  "author": "JAKPLYN",
+  "category": "hardware",
+  "description": "Sets playback to what the PR4100's Intel N3710 GPU supports (VA-API H.264 encoding; no HEVC, AV1 or VA-API tone mapping) and puts the earlier settings back when switched off. Shows the fan speed and board temperature from WD's own fan service.",
+  "detect": [
+    { "os": "linux" },
+    { "anyExists": ["/usr/sbin/fan_control", "/usr/local/sbin/fan_control", "/tmp/fan_rpm"] },
+    { "glob": "/dev/dri/renderD*" }
+  ],
+  "apply": {
+    "playback": {
+      "hwAccel": "vaapi",
+      "vaapiDevice": "${renderNode}",
+      "hwEncoding": true,
+      "lowPowerEncoder": false,
+      "allowHEVCEncode": false,
+      "allowAV1Encode": false,
+      "enableVppToneMapping": false
+    }
+  },
+  "sensors": [
+    { "id": "fan", "label": "Fan", "unit": "rpm", "file": "/tmp/fan_rpm", "maxAgeSec": 900 },
+    { "id": "board", "label": "Board", "unit": "C", "file": "/tmp/board_temperature", "maxAgeSec": 900, "min": 1, "max": 120 },
+    { "id": "cpu", "label": "CPU", "unit": "C", "glob": "/sys/class/thermal/thermal_zone*/temp", "scale": 0.001, "reduce": "max", "min": 1, "max": 120 }
+  ]
+}
