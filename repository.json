@@ -1,0 +1,16 @@
+{
+  "jakplyn": "repository/1",
+  "name": "JAKPLYN Add-ons",
+  "addons": [
+    {
+      "id": "trailers",
+      "name": "Movie Trailers",
+      "version": "2.0.0",
+      "kind": "script",
+      "description": "Plays a movie's own trailer file, or downloads the trailer with yt-dlp (H.264/AAC MP4) and keeps it. Brings its own yt-dlp and deno; needs the server's ffmpeg.",
+      "author": "JAKPLYN",
+      "url": "https://raw.githubusercontent.com/tcbmeep/jakplyn-addons/main/trailers/trailers.js",
+      "sha256": "584bda08aebcb5c27650c2d98611622272a1a77573b0f142fb59f3d1624868c7"
+    }
+  ]
+}
