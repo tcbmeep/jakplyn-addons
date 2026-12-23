@@ -3,7 +3,7 @@
   "jakplyn": "addon/1",
   "id": "theme-songs",
   "name": "TV Theme Songs",
-  "version": "2.0.1",
+  "version": "2.1.0",
   "author": "JAKPLYN",
   "category": "media",
   "description": "Plays a show's own theme file (theme.mp3 and similar) when it has one, otherwise downloads the theme with yt-dlp and saves a loudness-normalised MP3 with ffmpeg. Brings its own yt-dlp and deno.",
@@ -178,6 +178,7 @@
 var LOCAL_NAMES = ["theme.mp3", "theme.m4a", "theme.flac", "theme.ogg", "theme.wav"];
 var BUSY_MS = 120000;
 var RETRY_MISS_DAYS = 30;
+var MAX_REJECTED = 20;
 
 function num(v, def, lo, hi) {
   var n = Number(v);
@@ -203,6 +204,37 @@ function cached(id) {
   return jakplyn.files.size(cacheName(id)) > 0;
 }
 
+// Which video a show's theme came from, and the videos refreshes rejected.
+function recordName(id) {
+  return "themes/" + id + ".json";
+}
+
+function readRecord(id) {
+  if (!jakplyn.files.exists(recordName(id))) return { current: "", rejected: [] };
+  try {
+    var r = JSON.parse(jakplyn.files.readText(recordName(id)));
+    return { current: String(r.current || ""), rejected: Array.isArray(r.rejected) ? r.rejected : [] };
+  } catch (e) {
+    return { current: "", rejected: [] };
+  }
+}
+
+function writeRecord(id, rec) {
+  jakplyn.files.writeText(recordName(id), JSON.stringify(rec));
+}
+
+function searchTerm(it) {
+  return "ytsearch5:" + it.title + " tv show theme song intro";
+}
+
+function videoId(text) {
+  var lines = String(text || "").trim().split(/\r?\n/);
+  for (var i = lines.length - 1; i >= 0; i--) {
+    if (/^[A-Za-z0-9_-]{11}$/.test(lines[i].trim())) return lines[i].trim();
+  }
+  return "";
+}
+
 // waiting/installing count: a fetch waits for yt-dlp to finish installing.
 function canFetch() {
   if (!jakplyn.ffmpeg()) return false;
@@ -217,12 +249,13 @@ function removeLeftovers(id) {
   var list = jakplyn.files.list("themes");
   for (var i = 0; i < list.length; i++) {
     var n = list[i].name;
-    if (n.indexOf(id + ".") === 0 && n !== id + ".mp3") jakplyn.files.remove("themes/" + n);
+    if (n.indexOf(id + ".") === 0 && n !== id + ".mp3" && n !== id + ".json") jakplyn.files.remove("themes/" + n);
   }
 }
 
-function download(it, timeoutSec) {
-  if (localTheme(it.id) || cached(it.id)) return;
+function download(it, timeoutSec, replace) {
+  if (localTheme(it.id) || (cached(it.id) && !replace)) return;
+  var rec = readRecord(it.id);
   if (!jakplyn.ffmpeg()) throw new Error("the server has no ffmpeg, which is needed to save theme songs");
   var dur = num(jakplyn.settings().durationSec, 60, 15, 180);
   var fadeStart = dur - 4;
@@ -232,17 +265,21 @@ function download(it, timeoutSec) {
     "--no-playlist", "--no-progress", "--no-colors",
     "--max-downloads", "1",
     "-f", "bestaudio",
+    "--print", "after_move:id",
     "-o", jakplyn.files.path(raw),
   ];
+  if (rec.rejected.length) {
+    args.push("--match-filter", rec.rejected.map(function (v) { return "id!='" + v + "'"; }).join(" & "));
+  }
   var deno = jakplyn.tools.path("deno");
   if (deno) args.push("--js-runtimes", "deno:" + deno);
-  args.push("ytsearch1:" + it.title + " tv show theme song intro");
+  args.push(searchTerm(it));
   try {
     // Exit code 101 means it stopped after --max-downloads: the normal finish here.
     var r = jakplyn.tools.run("yt-dlp", args, { timeoutSec: timeoutSec });
     if (jakplyn.files.size(raw) <= 0) {
       var why = r.timedOut ? "the download took too long"
-        : r.code === 0 || r.code === 101 ? "no matching video found"
+        : r.code === 0 || r.code === 101 ? (rec.rejected.length ? "no other theme song found" : "no matching video found")
         : (r.stderr || r.stdout || "exit code " + r.code).trim().split("\n").pop();
       throw new Error("no theme song downloaded for " + it.title + ": " + why);
     }
@@ -258,24 +295,26 @@ function download(it, timeoutSec) {
     }
     // Only a finished file gets the name that counts as cached.
     jakplyn.files.move(tmp, cacheName(it.id));
+    rec.current = videoId(r.stdout);
+    writeRecord(it.id, rec);
   } finally {
     removeLeftovers(it.id);
   }
 }
 
 // One download per show at a time; a second request waits for the first.
-function fetchOnce(it, timeoutSec) {
+function fetchOnce(it, timeoutSec, replace) {
   var key = "busy:" + it.id;
   var since = jakplyn.store.get(key);
   while (since && Date.now() - since < BUSY_MS) {
-    if (cached(it.id)) return;
+    if (cached(it.id) && !replace) return;
     jakplyn.sleep(1000);
     since = jakplyn.store.get(key);
   }
-  if (cached(it.id)) return;
+  if (cached(it.id) && !replace) return;
   jakplyn.store.set(key, Date.now());
   try {
-    download(it, timeoutSec);
+    download(it, timeoutSec, replace);
   } finally {
     jakplyn.store.delete(key);
   }
@@ -287,7 +326,7 @@ jakplyn.route("GET /check/{id}", function (req) {
   // format (the file's extension) lets players pick the right decoder for a show's own theme file.
   var local = localTheme(it.id);
   var format = local ? local.name.split(".").pop().toLowerCase() : cached(it.id) ? "mp3" : "";
-  return { json: { hasThemeSong: format !== "", format: format, canFetch: canFetch() } };
+  return { json: { hasThemeSong: format !== "", format: format, source: local ? "folder" : format ? "downloaded" : "", canFetch: canFetch() } };
 });
 
 jakplyn.route("GET /theme/{id}", function (req) {
@@ -304,6 +343,31 @@ jakplyn.route("POST /theme/{id}/fetch", function (req) {
   if (!it) return { status: 404, json: { error: "item not found" } };
   try {
     fetchOnce(it, 75);
+  } catch (e) {
+    jakplyn.log(String(e.message || e));
+    return { status: 503, json: { error: String(e.message || e) } };
+  }
+  return { json: { cached: true, url: "/api/addons/theme-songs/ext/theme/" + it.id } };
+}, { admin: true });
+
+// Swaps the downloaded theme for the next search result, never one already rejected.
+// The old song stays until the new one is saved.
+jakplyn.route("POST /theme/{id}/refresh", function (req) {
+  var it = jakplyn.library.item(req.params.id);
+  if (!it) return { status: 404, json: { error: "item not found" } };
+  if (localTheme(it.id)) return { status: 409, json: { error: "This show's theme is a file in its folder; replace that file instead." } };
+  var rec = readRecord(it.id);
+  if (!rec.current && cached(it.id)) {
+    // Themes saved before 2.1.0 have no record; their video was the first search result.
+    var first = jakplyn.tools.run("yt-dlp", ["--flat-playlist", "--no-colors", "--print", "id", "ytsearch1:" + it.title + " tv show theme song intro"], { timeoutSec: 60 });
+    rec.current = videoId(first.stdout);
+  }
+  if (rec.current && rec.rejected.indexOf(rec.current) < 0) rec.rejected.push(rec.current);
+  rec.rejected = rec.rejected.slice(-MAX_REJECTED);
+  jakplyn.files.mkdir("themes");
+  writeRecord(it.id, rec);
+  try {
+    fetchOnce(it, 75, true);
   } catch (e) {
     jakplyn.log(String(e.message || e));
     return { status: 503, json: { error: String(e.message || e) } };
