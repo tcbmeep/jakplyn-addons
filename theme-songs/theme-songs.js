@@ -3,7 +3,7 @@
   "jakplyn": "addon/1",
   "id": "theme-songs",
   "name": "TV Theme Songs",
-  "version": "2.0.0",
+  "version": "2.0.1",
   "author": "JAKPLYN",
   "category": "media",
   "description": "Plays a show's own theme file (theme.mp3 and similar) when it has one, otherwise downloads the theme with yt-dlp and saves a loudness-normalised MP3 with ffmpeg. Brings its own yt-dlp and deno.",
@@ -284,7 +284,10 @@ function fetchOnce(it, timeoutSec) {
 jakplyn.route("GET /check/{id}", function (req) {
   var it = jakplyn.library.item(req.params.id);
   if (!it) return { status: 404, json: { error: "item not found" } };
-  return { json: { hasThemeSong: !!localTheme(it.id) || cached(it.id), canFetch: canFetch() } };
+  // format (the file's extension) lets players pick the right decoder for a show's own theme file.
+  var local = localTheme(it.id);
+  var format = local ? local.name.split(".").pop().toLowerCase() : cached(it.id) ? "mp3" : "";
+  return { json: { hasThemeSong: format !== "", format: format, canFetch: canFetch() } };
 });
 
 jakplyn.route("GET /theme/{id}", function (req) {
@@ -306,7 +309,7 @@ jakplyn.route("POST /theme/{id}/fetch", function (req) {
     return { status: 503, json: { error: String(e.message || e) } };
   }
   return { json: { cached: true, url: "/api/addons/theme-songs/ext/theme/" + it.id } };
-});
+}, { admin: true });
 
 jakplyn.route("DELETE /theme/{id}", function (req) {
   jakplyn.files.remove(cacheName(req.params.id));
