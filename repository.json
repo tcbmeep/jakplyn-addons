@@ -5,12 +5,12 @@
     {
       "id": "tmdb-metadata",
       "name": "TMDb Metadata",
-      "version": "1.0.0",
+      "version": "1.1.0",
       "kind": "script",
       "description": "Movie and TV metadata from The Movie Database: plots, cast, age ratings, collections, keywords, episodes, posters, backgrounds, clear logos and stills. Needs your own free TMDb API key.",
       "author": "JAKPLYN",
       "url": "https://raw.githubusercontent.com/tcbmeep/jakplyn-addons/main/tmdb-metadata/tmdb-metadata.js",
-      "sha256": "5d93763266377c28edc6ae30a220b148e56a9bc9b3efd2ba31ca5ed3be1cad9e"
+      "sha256": "f44026e56c47f8908f7e128deb64749d752f1ebb7475e4ee1189dbb6baa71de3"
     },
     {
       "id": "omdb-metadata",
@@ -25,22 +25,22 @@
     {
       "id": "imdb-metadata",
       "name": "IMDb Metadata",
-      "version": "1.0.0",
+      "version": "1.1.0",
       "kind": "script",
       "description": "Movie and TV metadata from IMDb: plots, age ratings, cast and crew, keywords, IMDb rating and votes, Metascore, every season's episodes with plots and stills, posters and backgrounds. No API key needed.",
       "author": "JAKPLYN",
       "url": "https://raw.githubusercontent.com/tcbmeep/jakplyn-addons/main/imdb-metadata/imdb-metadata.js",
-      "sha256": "4a7e6901a188955b3809722b70b04089d0e0e9bff376cab8c39e2a41431abf7d"
+      "sha256": "39af0e814c847af8e4b86c1552306488043c9a57068f624afda6d45769fab38f"
     },
     {
       "id": "tvmaze-metadata",
       "name": "TVmaze Metadata",
-      "version": "1.0.0",
+      "version": "1.1.0",
       "kind": "script",
       "description": "TV show metadata from TVmaze: plots, genres, network, cast and crew, every season's episodes with plots and stills, posters, backgrounds and title logos. No API key needed.",
       "author": "JAKPLYN",
       "url": "https://raw.githubusercontent.com/tcbmeep/jakplyn-addons/main/tvmaze-metadata/tvmaze-metadata.js",
-      "sha256": "a508d14b3334fb4a7606bfcb5eb2c9d7dce4cbe498e904ab8d8676abb3380638"
+      "sha256": "45f18878ed25128e5455f5b18813d8820fbeab11c6cfe7e7d8b095c11c736943"
     },
     {
       "id": "trailers",

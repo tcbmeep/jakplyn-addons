@@ -3,7 +3,7 @@
   "jakplyn": "addon/1",
   "id": "imdb-metadata",
   "name": "IMDb Metadata",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "author": "JAKPLYN",
   "category": "metadata",
   "homepage": "https://www.imdb.com/",
@@ -90,6 +90,12 @@ function edges(conn) {
   return ((conn && conn.edges) || []).map(function (e) { return e.node; });
 }
 
+// IMDb's image server resizes on request; 300px wide is plenty for a cast photo.
+function photo(img) {
+  if (!img || !img.url) return "";
+  return img.url.replace(/\._V1_[^/]*\.jpg$/, "._V1_UX300_.jpg");
+}
+
 var ROLE = { director: "Director", writer: "Writer", creator: "Writer", producer: "Producer", composer: "Composer" };
 
 function details(id) {
@@ -99,7 +105,7 @@ function details(id) {
     ' plot{plotText{plainText}} ratingsSummary{aggregateRating voteCount} metacritic{metascore{score}}' +
     ' certificate{rating} runtime{seconds} genres{genres{text}} primaryImage{url}' +
     ' companyCredits(first:3, filter:{categories:["production"]}){edges{node{company{companyText{text}}}}}' +
-    ' cast: credits(first:' + o.cast + ', filter:{categories:["cast"]}){edges{node{name{nameText{text}} ... on Cast{characters{name}}}}}' +
+    ' cast: credits(first:' + o.cast + ', filter:{categories:["cast"]}){edges{node{name{nameText{text} primaryImage{url}} ... on Cast{characters{name}}}}}' +
     ' crew: credits(first:60, filter:{categories:["director","writer","producer","composer"]}){edges{node{category{id} name{nameText{text}}}}}' +
     ' creators: principalCredits{category{id} credits{name{nameText{text}}}}' +
     ' keywords(first:50){edges{node{text}}}' +
@@ -110,7 +116,7 @@ function details(id) {
   var people = [];
   edges(d.cast).forEach(function (c) {
     var ch = (c.characters || [])[0];
-    people.push({ name: c.name.nameText.text, role: "Actor", character: ch ? ch.name : "" });
+    people.push({ name: c.name.nameText.text, role: "Actor", character: ch ? ch.name : "", photo: photo(c.name.primaryImage) });
   });
   var seen = {};
   var crew = edges(d.crew).map(function (c) { return { cat: c.category.id, name: c.name.nameText.text }; });

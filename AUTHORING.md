@@ -237,7 +237,7 @@ Return `null` when you have no match. An item is a plain object; every field is 
 | `rating` | `6.6` (community score out of 10) |
 | `runtimeMin` or `runtimeSec` | `97` |
 | `genres`, `studios`, `keywords` | `["Comedy"]` |
-| `people` | `[{ "name": "Will Ferrell", "role": "Actor", "character": "Buddy" }]`; `role` is `Actor`, `Director`, `Writer`, `Producer` or `Composer` |
+| `people` | `[{ "name": "Will Ferrell", "role": "Actor", "character": "Buddy", "photo": "https://…" }]`; `role` is `Actor`, `Director`, `Writer`, `Producer` or `Composer`. `photo` is optional: the server downloads it, from a host in your `network` permission, the first time someone views that person. |
 | `tmdbId`, `imdbId`, `collection` | `"10719"`, `"tt0319343"` |
 | `ratings` | as returned by `ratings` |
 | `images` | `{ "poster": url, "backdrop": url, "logo": url, "thumb": url }` |

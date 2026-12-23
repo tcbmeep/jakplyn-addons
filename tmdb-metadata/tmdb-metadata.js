@@ -3,7 +3,7 @@
   "jakplyn": "addon/1",
   "id": "tmdb-metadata",
   "name": "TMDb Metadata",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "author": "JAKPLYN",
   "category": "metadata",
   "homepage": "https://www.themoviedb.org/",
@@ -150,7 +150,7 @@ function details(kind, id, language) {
 
   var people = [];
   ((d.credits && d.credits.cast) || []).slice(0, o.cast).forEach(function (c) {
-    people.push({ name: c.name, role: "Actor", character: c.character || "" });
+    people.push({ name: c.name, role: "Actor", character: c.character || "", photo: c.profile_path ? IMG + "w185" + c.profile_path : "" });
   });
   var seen = {};
   if (kind === "series") (d.created_by || []).forEach(function (c) { seen[c.name + "|Director"] = 1; people.push({ name: c.name, role: "Director" }); });

@@ -3,7 +3,7 @@
   "jakplyn": "addon/1",
   "id": "tvmaze-metadata",
   "name": "TVmaze Metadata",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "author": "JAKPLYN",
   "category": "metadata",
   "homepage": "https://www.tvmaze.com/",
@@ -109,7 +109,7 @@ function show(id) {
   emb.images = call("/shows/" + id + "/images") || [];
   var people = [];
   (emb.cast || []).slice(0, opts().cast).forEach(function (c) {
-    people.push({ name: c.person.name, role: "Actor", character: c.character ? c.character.name : "" });
+    people.push({ name: c.person.name, role: "Actor", character: c.character ? c.character.name : "", photo: c.person.image ? c.person.image.medium : "" });
   });
   var seen = {};
   (emb.crew || []).forEach(function (c) {
