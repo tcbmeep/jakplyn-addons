@@ -75,6 +75,7 @@ manifest without running anything, so the admin can see the permissions before a
 | `settings` | no | See [Settings](#settings). |
 | `jobs` | no | See [Scheduled jobs](#scheduled-jobs). |
 | `tools` | no | See [Programs an add-on brings](#programs-an-add-on-brings-tools). |
+| `metadata` | no | Makes the add-on a metadata provider. See [Metadata providers](#metadata-providers). |
 
 The server rejects any field it does not know, which catches typos such as `"permission"` before
 install.
@@ -193,6 +194,70 @@ jakplyn.job("nightly", function (job) {
   kept.
 - The returned string is shown as the run's result.
 - A job may run for up to 6 hours. Check `job.cancelled()` in long loops.
+
+## Metadata providers
+
+JAKPLYN reads local `.nfo` files and artwork itself. Everything from the internet (titles, plots,
+cast, ratings, artwork) comes from metadata add-ons. Declare what yours supplies in the manifest:
+
+```json
+"metadata": {
+  "kinds": ["movie", "series"],
+  "images": ["poster", "backdrop", "logo", "thumb"],
+  "features": ["search", "seasons", "keywords", "ratings"]
+}
+```
+
+- `kinds`: `movie`, `series`. (Episodes come from `seasons`.)
+- `images`: the artwork it can supply. The admin picks which of these to save in **Admin → Metadata**.
+- `features`: `search` (the Identify dialog; needs `search` and `byId`), `seasons` (episode lists),
+  `keywords`, `ratings` (IMDb, Rotten Tomatoes, Metacritic).
+
+Then hand the server your handlers while the add-on loads. Leave out any you don't offer.
+
+```js
+jakplyn.metadata.provide({
+  movie:    function (q) { /* { title, year, tmdbId, imdbId, language } */ return item; },
+  series:   function (q) { return item; },
+  season:   function (q) { /* { tmdbId, imdbId, title, year, season, language } */ return [episode, ...]; },
+  search:   function (q) { /* { kind, query, year, language } */ return [{ id, title, year, overview, poster }]; },
+  byId:     function (q) { /* { kind, id, language }: id is one your search returned */ return item; },
+  keywords: function (q) { /* { kind, tmdbId, imdbId, title, year } */ return ["christmas", ...]; },
+  ratings:  function (q) { return { imdb: 7.1, imdbVotes: 300000, rottenTomatoes: 85, metascore: 64 }; }
+});
+```
+
+Return `null` when you have no match. An item is a plain object; every field is optional except
+`title`:
+
+| Field | Example |
+|---|---|
+| `title`, `sortTitle`, `year`, `overview`, `tagline` | `"Elf"`, `2003` |
+| `contentRating` | `"PG"` |
+| `rating` | `6.6` (community score out of 10) |
+| `runtimeMin` or `runtimeSec` | `97` |
+| `genres`, `studios`, `keywords` | `["Comedy"]` |
+| `people` | `[{ "name": "Will Ferrell", "role": "Actor", "character": "Buddy" }]`; `role` is `Actor`, `Director`, `Writer`, `Producer` or `Composer` |
+| `tmdbId`, `imdbId`, `collection` | `"10719"`, `"tt0319343"` |
+| `ratings` | as returned by `ratings` |
+| `images` | `{ "poster": url, "backdrop": url, "logo": url, "thumb": url }` |
+| `season`, `episode` | episode objects only |
+
+How the server uses them:
+
+- `.nfo` files come first, then each provider in the order the admin set. A provider only fills
+  what the ones before it left empty.
+- Once one provider has found a title, the next ones are asked with its `tmdbId` and `imdbId`.
+- The server downloads artwork itself, only from hosts in your `network` permission, and never
+  replaces artwork already on disk during a scan.
+- `q.language` is the admin's preferred metadata language (`en`, `de`, `pt-BR`).
+- Throw an error whose message starts with `nokey:` when no API key is set, and with `stop:` when
+  the key is rejected or a daily limit is used up. The server then pauses your add-on for an hour
+  instead of asking for every title.
+- Each call has 45 seconds.
+
+[tmdb-metadata.js](tmdb-metadata/tmdb-metadata.js) and [omdb-metadata.js](omdb-metadata/omdb-metadata.js)
+are complete examples.
 
 ## The `jakplyn` object
 

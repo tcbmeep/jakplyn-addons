@@ -3,6 +3,26 @@
   "name": "JAKPLYN Add-ons",
   "addons": [
     {
+      "id": "tmdb-metadata",
+      "name": "TMDb Metadata",
+      "version": "1.0.0",
+      "kind": "script",
+      "description": "Movie and TV metadata from The Movie Database: plots, cast, age ratings, collections, keywords, episodes, posters, backgrounds, clear logos and stills. Needs your own free TMDb API key.",
+      "author": "JAKPLYN",
+      "url": "https://raw.githubusercontent.com/tcbmeep/jakplyn-addons/main/tmdb-metadata/tmdb-metadata.js",
+      "sha256": "5d93763266377c28edc6ae30a220b148e56a9bc9b3efd2ba31ca5ed3be1cad9e"
+    },
+    {
+      "id": "omdb-metadata",
+      "name": "OMDb Metadata",
+      "version": "1.0.0",
+      "kind": "script",
+      "description": "Movie and TV metadata from the Open Movie Database: plots, cast, age ratings, episodes, IMDb, Rotten Tomatoes and Metacritic ratings, and posters. Needs your own OMDb API key.",
+      "author": "JAKPLYN",
+      "url": "https://raw.githubusercontent.com/tcbmeep/jakplyn-addons/main/omdb-metadata/omdb-metadata.js",
+      "sha256": "329d9af976bc3177bd1e76b90fae4059c81a018ba887b0d21f69da5b7ea11844"
+    },
+    {
       "id": "trailers",
       "name": "Movie Trailers",
       "version": "2.0.0",
