@@ -5,7 +5,7 @@ installed by the server's admin, who sees and approves what it may do before any
 
 ## Install
 
-**The whole repository (recommended).** In the JAKPLYN web admin, open **Plugins → Add Add-on →
+**The whole repository (recommended).** In the JAKPLYN web admin, open **Plugins → Add-on →
 Repositories** and add:
 
 ```
