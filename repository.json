@@ -23,6 +23,26 @@
       "sha256": "329d9af976bc3177bd1e76b90fae4059c81a018ba887b0d21f69da5b7ea11844"
     },
     {
+      "id": "imdb-metadata",
+      "name": "IMDb Metadata",
+      "version": "1.0.0",
+      "kind": "script",
+      "description": "Movie and TV metadata from IMDb: plots, age ratings, cast and crew, keywords, IMDb rating and votes, Metascore, every season's episodes with plots and stills, posters and backgrounds. No API key needed.",
+      "author": "JAKPLYN",
+      "url": "https://raw.githubusercontent.com/tcbmeep/jakplyn-addons/main/imdb-metadata/imdb-metadata.js",
+      "sha256": "4a7e6901a188955b3809722b70b04089d0e0e9bff376cab8c39e2a41431abf7d"
+    },
+    {
+      "id": "tvmaze-metadata",
+      "name": "TVmaze Metadata",
+      "version": "1.0.0",
+      "kind": "script",
+      "description": "TV show metadata from TVmaze: plots, genres, network, cast and crew, every season's episodes with plots and stills, posters, backgrounds and title logos. No API key needed.",
+      "author": "JAKPLYN",
+      "url": "https://raw.githubusercontent.com/tcbmeep/jakplyn-addons/main/tvmaze-metadata/tvmaze-metadata.js",
+      "sha256": "a508d14b3334fb4a7606bfcb5eb2c9d7dce4cbe498e904ab8d8676abb3380638"
+    },
+    {
       "id": "trailers",
       "name": "Movie Trailers",
       "version": "2.0.0",
