@@ -80,6 +80,9 @@ detect a machine (`os`, `arch`, `fileExists`, `anyExists`, `glob`, `fileContains
 settings to apply on it, and sensors to read from `/sys`, `/proc` or `/tmp`. Switching a profile
 off puts back the settings it replaced.
 
+The full reference (every call, limits, jobs, programs, profiles and publishing) is in
+[AUTHORING.md](AUTHORING.md).
+
 To list an add-on in this repository, add the file and an entry in `repository.json` with its
 version and SHA-256 (`sha256sum file.js`). Files are stored byte for byte (see `.gitattributes`),
 so the checksum stays valid.
