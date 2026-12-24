@@ -3,10 +3,10 @@
   "jakplyn": "addon/1",
   "id": "opensubtitles",
   "name": "OpenSubtitles Downloader",
-  "version": "2.0.0",
+  "version": "2.1.0",
   "author": "JAKPLYN",
   "category": "media",
-  "description": "Downloads missing subtitles from OpenSubtitles.com using your own API key. Matches by file fingerprint and TMDb/IMDb id, never by title alone.",
+  "description": "Downloads missing subtitles from OpenSubtitles.com using your own API key, and lets viewers search and pick subtitles from the player. Automatic downloads match by file fingerprint and TMDb/IMDb id, never by title alone.",
   "permissions": {
     "library": true,
     "subtitles": true,
@@ -151,8 +151,9 @@ function pickBest(results, lang, haveId, season, episode) {
   return c.length ? c[0] : null;
 }
 
-// Spends one download from the quota and saves the file beside the video, byte for byte.
-function downloadTo(o, item, lang, fileId) {
+// Spends one download from the quota and saves the file beside the video, byte for byte. A viewer's
+// pick never replaces an earlier file: it is saved as the next numbered copy (another).
+function downloadTo(o, item, lang, fileId, another) {
   var dr = JSON.parse(authed(o, "POST", "/download", "", { file_id: fileId }));
   if (!dr.link) throw new Error("download response had no link");
   if (!/^https:\/\//i.test(dr.link)) throw new Error("download link is not https");
@@ -162,7 +163,7 @@ function downloadTo(o, item, lang, fileId) {
     if (r.status !== 200) throw new Error("subtitle file fetch returned " + r.status);
     var ext = String(dr.file_name || "").split(".").pop().toLowerCase();
     if (!SUB_EXT[ext] || ext === "sub") ext = "srt";
-    return jakplyn.library.writeSubtitle(item.id, lang, ext, "", { file: tmp });
+    return jakplyn.library.writeSubtitle(item.id, lang, ext, "", { file: tmp, another: !!another });
   } finally {
     jakplyn.files.remove(tmp);
   }
@@ -296,6 +297,82 @@ jakplyn.route("GET /search", function (req) {
     jakplyn.log("search failed: " + (e.message || e));
     return { status: 502, json: { error: "opensubtitles search failed" } };
   }
+});
+
+// ---------- searching and picking from the player ----------
+
+var LANG_RE = /^[a-z]{2,3}(-[a-z]{2})?$/;
+
+jakplyn.route("GET /status", function () {
+  var o = opts();
+  return { json: { configured: !!o.key, languages: o.langs } };
+});
+
+// Every result for one title in one language, best first. A viewer picks by eye, so when the file
+// has no fingerprint and the title no TMDb/IMDb id, the title and episode are searched by name.
+jakplyn.route("GET /item/{id}/search", function (req) {
+  var o = opts();
+  if (!o.key) return { status: 400, json: { error: "OpenSubtitles is not set up yet: an admin adds the API key in the add-on's settings" } };
+  var item = jakplyn.library.item(req.params.id);
+  if (!item || !item.filePath) return { status: 404, json: { error: "no such title" } };
+  var lang = String(req.query.lang || o.langs[0]).trim().toLowerCase();
+  if (!LANG_RE.test(lang)) return { status: 400, json: { error: "invalid language code" } };
+  var sp = searchParams(item, [lang]);
+  if (!sp.usable) {
+    var series = item.kind === "episode" && item.seriesId ? jakplyn.library.item(item.seriesId) : null;
+    sp.params.query = series ? series.title : item.title;
+    if (series) { sp.params.season_number = String(item.seasonNum); sp.params.episode_number = String(item.episodeNum); }
+    else if (item.year) sp.params.year = String(item.year);
+  }
+  var results;
+  try {
+    results = search(o, sp.params);
+  } catch (e) {
+    var why = quotaStop(e);
+    jakplyn.log("player search for " + item.title + " failed: " + (e.message || e));
+    return { status: 502, json: { error: why || "OpenSubtitles search failed" } };
+  }
+  var season = item.kind === "episode" ? item.seasonNum : 0, episode = item.kind === "episode" ? item.episodeNum : 0;
+  var list = results.filter(function (r) {
+    if (r.language !== lang || !r.fileId) return false;
+    if (season > 0 && r.season > 0 && (r.season !== season || r.episode !== episode)) return false;
+    return true;
+  });
+  list.sort(function (a, b) {
+    if (a.moviehashMatch !== b.moviehashMatch) return a.moviehashMatch ? -1 : 1;
+    if (a.machineTranslated !== b.machineTranslated) return a.machineTranslated ? 1 : -1;
+    if (a.fromTrusted !== b.fromTrusted) return a.fromTrusted ? -1 : 1;
+    return b.downloadCount - a.downloadCount;
+  });
+  return { json: { language: lang, languages: o.langs, results: list.slice(0, 40) } };
+});
+
+// Spends one download from the quota; the file lands beside the video like the automatic ones.
+jakplyn.route("POST /item/{id}/download", function (req) {
+  var o = opts();
+  if (!o.key) return { status: 400, json: { error: "OpenSubtitles is not set up yet" } };
+  var item = jakplyn.library.item(req.params.id);
+  if (!item || !item.filePath) return { status: 404, json: { error: "no such title" } };
+  var b;
+  try {
+    b = JSON.parse(req.body || "{}") || {};
+  } catch (e) {
+    return { status: 400, json: { error: "invalid JSON" } };
+  }
+  var fileId = parseInt(b.fileId, 10);
+  var lang = String(b.lang || "").trim().toLowerCase();
+  if (!(fileId > 0) || !LANG_RE.test(lang)) return { status: 400, json: { error: "fileId and lang are required" } };
+  try {
+    var saved = downloadTo(o, item, lang, fileId, true);
+  } catch (e) {
+    var why = quotaStop(e);
+    jakplyn.log("player download for " + item.title + " (" + lang + ") failed: " + (e.message || e));
+    return { status: 502, json: { error: why || "the subtitle could not be downloaded" } };
+  }
+  shards = {};
+  record(item.id, lang, "downloaded");
+  saveShards();
+  return { json: { saved: true, language: lang, file: saved } };
 });
 
 jakplyn.job("missing", function (job) {
