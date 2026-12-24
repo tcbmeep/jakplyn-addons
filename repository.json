@@ -85,12 +85,12 @@
     {
       "id": "live-news",
       "name": "Official Direct HLS News",
-      "version": "2.2.0",
+      "version": "2.3.0",
       "kind": "script",
-      "description": "Free official 24/7 broadcaster HLS news streams, played directly by clients with no server transcoding, plus your local stations: look them up by town or ZIP code from FCC records and save the ones you want.",
+      "description": "Free official 24/7 broadcaster HLS news streams, played directly by clients with no server transcoding, plus local news for the areas you pick: stations' own free 24/7 streams, checked daily.",
       "author": "JAKPLYN",
       "url": "https://raw.githubusercontent.com/tcbmeep/jakplyn-addons/main/live-news/live-news.js",
-      "sha256": "0913971372e58b7dd308825cfe38afff1d6def075fa85bf8793ef79b0152532e"
+      "sha256": "0fedb7ecf9a0ace8026ba6209e15eba097a9d0577c5db98c1869ce457551ab21"
     },
     {
       "id": "opensubtitles",

@@ -327,8 +327,8 @@ An item is
 
 | Call | Returns |
 |---|---|
-| `get(url, opts)` | `{ status, headers, text }` |
-| `request(method, url, opts)` | `{ status, headers, text }`. Methods: GET, HEAD, POST, PUT, PATCH, DELETE. |
+| `get(url, opts)` | `{ status, headers, text, url }`. `url` is the address the answer came from after redirects, for resolving relative links in it; older servers leave it out. |
+| `request(method, url, opts)` | `{ status, headers, text, url }`. Methods: GET, HEAD, POST, PUT, PATCH, DELETE. |
 | `download(url, rel, opts)` | `{ status, bytes }`; saves into the data folder. Only a `200` is saved, and only once the whole file has arrived. |
 
 `opts` (all optional): `headers` `{ name: value }`, `json` (sent as JSON), `body` (a string; at
