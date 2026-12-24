@@ -3,7 +3,7 @@
   "jakplyn": "addon/1",
   "id": "theme-songs",
   "name": "TV Theme Songs",
-  "version": "2.1.0",
+  "version": "2.1.1",
   "author": "JAKPLYN",
   "category": "media",
   "description": "Plays a show's own theme file (theme.mp3 and similar) when it has one, otherwise downloads the theme with yt-dlp and saves a loudness-normalised MP3 with ffmpeg. Brings its own yt-dlp and deno.",
@@ -45,7 +45,7 @@
     {
       "id": "nightly",
       "name": "Download TV Theme Songs (Nightly Window)",
-      "description": "Downloads missing TV theme songs during the nightly window set in the add-on's settings.",
+      "description": "Downloads missing TV theme songs during the nightly window set in the plugin's settings.",
       "intervalMinutes": 180,
       "heavy": true
     }

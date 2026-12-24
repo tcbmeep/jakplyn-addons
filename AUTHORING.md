@@ -1,33 +1,33 @@
-# Writing JAKPLYN add-ons
+# Writing JAKPLYN plugins
 
-This guide covers everything an add-on can do, and the limits the server holds it to. The add-ons in
+This guide covers everything a plugin can do, and the limits the server holds it to. The plugins in
 this repository are working examples. [trailers.js](trailers/trailers.js) uses nearly every feature;
 [live-news.js](live-news/live-news.js) is a small one.
 
-- [Two kinds of add-on](#two-kinds-of-add-on)
-- [A first add-on](#a-first-add-on)
+- [Two kinds of plugin](#two-kinds-of-plugin)
+- [A first plugin](#a-first-plugin)
 - [The manifest](#the-manifest)
 - [Permissions](#permissions)
 - [Settings](#settings)
 - [Routes](#routes)
 - [Scheduled jobs](#scheduled-jobs)
 - [The `jakplyn` object](#the-jakplyn-object)
-- [Programs an add-on brings (`tools`)](#programs-an-add-on-brings-tools)
+- [Programs a plugin brings (`tools`)](#programs-a-plugin-brings-tools)
 - [Limits](#limits)
 - [Device profiles](#device-profiles)
 - [Publishing](#publishing)
 - [Testing](#testing)
 
-## Two kinds of add-on
+## Two kinds of plugin
 
-| | Code add-on | Device profile |
+| | Code plugin | Device profile |
 |---|---|---|
 | File | One `.js` file | One `.json` file |
 | Format tag | `"jakplyn": "addon/1"` | `"jakplyn": "profile/1"` |
 | Runs code | Yes, in a sandbox inside the server | No |
 | Can | Serve routes, run scheduled jobs, read the library, call allowed hosts, run ffmpeg and its own programs, add subtitle files | Apply playback settings on a matching machine, show hardware sensors |
 
-## A first add-on
+## A first plugin
 
 ```js
 /* jakplyn-addon
@@ -50,11 +50,11 @@ jakplyn.route("GET /hi", function (req) {
 });
 ```
 
-Install it with **Plugins → Add-on → Paste code**, switch it on, then open
+Install it with **Plugins → Add Plugins → Paste code**, switch it on, then open
 `/api/addons/hello/ext/hi` while signed in.
 
 The manifest is the first comment in the file and must be valid JSON. It must begin with
-`jakplyn-addon`. Everything after the comment is the add-on's code. The server reads the
+`jakplyn-addon`. Everything after the comment is the plugin's code. The server reads the
 manifest without running anything, so the admin can see the permissions before any code runs.
 
 ## The manifest
@@ -69,13 +69,13 @@ manifest without running anything, so the admin can see the permissions before a
 | `description` | no | Up to 1000 characters. Shown on the install screen. |
 | `category` | no | Free text such as `media`, `live`, `subtitles`. Defaults to `utility`. |
 | `homepage` | no | A link for people who want to know more. |
-| `minServer` | no | Lowest server version the add-on needs. Older servers refuse to install it. |
-| `updateUrl` | no | `https://` link to the newest copy. Pasted add-ons can only update themselves through this. |
+| `minServer` | no | Lowest server version the plugin needs. Older servers refuse to install it. |
+| `updateUrl` | no | `https://` link to the newest copy. Pasted plugins can only update themselves through this. |
 | `permissions` | yes | See [Permissions](#permissions). `{}` asks for nothing. |
 | `settings` | no | See [Settings](#settings). |
 | `jobs` | no | See [Scheduled jobs](#scheduled-jobs). |
-| `tools` | no | See [Programs an add-on brings](#programs-an-add-on-brings-tools). |
-| `metadata` | no | Makes the add-on a metadata provider. See [Metadata providers](#metadata-providers). |
+| `tools` | no | See [Programs a plugin brings](#programs-a-plugin-brings-tools). |
+| `metadata` | no | Makes the plugin a metadata provider. See [Metadata providers](#metadata-providers). |
 
 The server rejects any field it does not know, which catches typos such as `"permission"` before
 install.
@@ -83,7 +83,7 @@ install.
 ## Permissions
 
 The admin sees each permission in plain words and approves the list before install. If an update
-asks for more, the admin approves the new list. A call the add-on did not ask for throws an error.
+asks for more, the admin approves the new list. A call the plugin did not ask for throws an error.
 
 | Permission | Allows | Admin sees |
 |---|---|---|
@@ -95,11 +95,11 @@ asks for more, the admin approves the new list. A call the add-on did not ask fo
 
 Each program in `tools` and each job is listed too. Programs are shown as warnings.
 
-Ask for as little as possible. Admins are more likely to install an add-on with a short list.
+Ask for as little as possible. Admins are more likely to install a plugin with a short list.
 
 ## Settings
 
-Settings appear as a form on the add-on's page in the admin. Read them with
+Settings appear as a form on the plugin's page in the admin. Read them with
 `jakplyn.settings()`, which returns `{ key: value }` with the defaults filled in.
 
 ```json
@@ -127,7 +127,7 @@ jakplyn.route("GET /files/{rest...}", function (req) { ... });
 
 A route is served at `/api/addons/<id>/ext/<path>`. Only signed-in users can reach it, and with
 `{ admin: true }` only admins. Call `jakplyn.route` at the top level of the file, while the
-add-on loads; it cannot be called later. The limit is 64 routes.
+plugin loads; it cannot be called later. The limit is 64 routes.
 
 **The request** (`req`):
 
@@ -146,7 +146,7 @@ add-on loads; it cannot be called later. The limit is 64 routes.
 |---|---|
 | `{ json: value }` | JSON |
 | `{ text: "…" }` | Plain text, or the `contentType` you set |
-| `{ file: "themes/x.mp3", contentType: "audio/mpeg" }` | A file from the add-on's data folder, with range requests (seeking) |
+| `{ file: "themes/x.mp3", contentType: "audio/mpeg" }` | A file from the plugin's data folder, with range requests (seeking) |
 | `{ libraryFile: { itemId, folder, name } }` | A file next to a library item; `folder` is `""` or one folder name such as `"trailers"`. Needs `library`. |
 | a string | Plain text |
 | `null` / nothing | `204 No Content` |
@@ -154,13 +154,13 @@ add-on loads; it cannot be called later. The limit is 64 routes.
 
 Add `status: 404` (or any 100–599 code) to any of the object forms.
 
-A thrown error becomes `500 {"error": "message"}`. While the add-on is switched off, its routes
+A thrown error becomes `500 {"error": "message"}`. While the plugin is switched off, its routes
 answer `503`.
 
-**Which clients call your routes.** The JAKPLYN apps already know some add-on ids: `trailers`
+**Which clients call your routes.** The JAKPLYN apps already know some plugin ids: `trailers`
 (Trailers button), `theme-songs` (theme music), `live-channels` and `live-news` (Live TV). Any
-other add-on's routes can be called by scripts, by other tools on your network, or by a future app
-feature. An add-on cannot add buttons or screens to the apps by itself.
+other plugin's routes can be called by scripts, by other tools on your network, or by a future app
+feature. A plugin cannot add buttons or screens to the apps by itself.
 
 ## Scheduled jobs
 
@@ -198,7 +198,7 @@ jakplyn.job("nightly", function (job) {
 ## Metadata providers
 
 JAKPLYN reads local `.nfo` files and artwork itself. Everything from the internet (titles, plots,
-cast, ratings, artwork) comes from metadata add-ons. Declare what yours supplies in the manifest:
+cast, ratings, artwork) comes from metadata plugins. Declare what yours supplies in the manifest:
 
 ```json
 "metadata": {
@@ -213,7 +213,7 @@ cast, ratings, artwork) comes from metadata add-ons. Declare what yours supplies
 - `features`: `search` (the Identify dialog; needs `search` and `byId`), `seasons` (episode lists),
   `keywords`, `ratings` (IMDb, Rotten Tomatoes, Metacritic).
 
-Then hand the server your handlers while the add-on loads. Leave out any you don't offer.
+Then hand the server your handlers while the plugin loads. Leave out any you don't offer.
 
 ```js
 jakplyn.metadata.provide({
@@ -252,7 +252,7 @@ How the server uses them:
   replaces artwork already on disk during a scan.
 - `q.language` is the admin's preferred metadata language (`en`, `de`, `pt-BR`).
 - Throw an error whose message starts with `nokey:` when no API key is set, and with `stop:` when
-  the key is rejected or a daily limit is used up. The server then pauses your add-on for an hour
+  the key is rejected or a daily limit is used up. The server then pauses your plugin for an hour
   instead of asking for every title.
 - Each call has 45 seconds.
 
@@ -261,7 +261,7 @@ are complete examples.
 
 ## The `jakplyn` object
 
-This is the add-on's only way to reach the server. There is no Node.js, no browser, no
+This is the plugin's only way to reach the server. There is no Node.js, no browser, no
 `require`, no `fetch` and no `setTimeout`. Every call is **synchronous**: it returns when it is
 done, so write plain loops, not promises.
 
@@ -274,7 +274,7 @@ Calls that fail throw an `Error` you can catch with `try/catch`.
 | `jakplyn.version` | Server version, such as `"1.4.0"` |
 | `jakplyn.addon` | `{ id, version, platform }`, where platform is like `"linux/amd64"` |
 | `jakplyn.settings()` | Current settings |
-| `jakplyn.log(...)`, `console.log(...)`, `console.error(...)` | A line in the add-on's log: the latest lines show on its page in the admin, and every line goes to the server log as `[ADDON <id>]` |
+| `jakplyn.log(...)`, `console.log(...)`, `console.error(...)` | A line in the plugin's log: the latest lines show on its page in the admin, and every line goes to the server log as `[PLUGIN <id>]` |
 | `jakplyn.sleep(ms)` | Wait 0–60000 ms (for rate limits) |
 
 ### `jakplyn.store`: small saved values
@@ -291,7 +291,7 @@ Survives restarts and updates. Values are anything JSON can hold.
 Use files for anything bigger (see the sharded `checked/` records in
 [opensubtitles.js](opensubtitles/opensubtitles.js)).
 
-### `jakplyn.files`: the add-on's data folder
+### `jakplyn.files`: the plugin's data folder
 
 Paths are relative, like `"themes/abc.mp3"`. Paths that try to leave the folder (`..`, absolute
 paths, backslashes) throw.
@@ -346,9 +346,9 @@ set your own.
 | `jakplyn.runFFmpeg(args, opts)` | Runs the server's ffmpeg in the data folder. Returns `{ code, stdout, stderr, timedOut }`. `opts.timeoutSec` is 1–1800 (default 120). Output is capped at 1 MB each. |
 | `jakplyn.ffmpeg()` | ffmpeg's path, to pass to a program such as yt-dlp (`--ffmpeg-location`) |
 
-## Programs an add-on brings (`tools`)
+## Programs a plugin brings (`tools`)
 
-An add-on can bring its own programs, such as yt-dlp. Each one is pinned to an exact download and
+A plugin can bring its own programs, such as yt-dlp. Each one is pinned to an exact download and
 checksum for each platform:
 
 ```json
@@ -368,7 +368,7 @@ checksum for each platform:
 }
 ```
 
-- When the add-on is switched on, the server downloads each program for its own platform, checks
+- When the plugin is switched on, the server downloads each program for its own platform, checks
   the SHA-256, unpacks it (`archive`: `""` for a plain file, `"zip"` or `"tar.gz"`) and runs it
   with `selfTest` (default `--version`, 2 minutes).
 - A platform may list 1–4 builds, which are tried in order until one passes its self-test. For
@@ -403,7 +403,7 @@ Pin versions you have tested.
 | Program run | 30 minutes at most (`timeoutSec`) |
 | Routes | 64 |
 
-**Global variables are not shared.** Each add-on runs in up to 3 separate engines so that
+**Global variables are not shared.** Each plugin runs in up to 3 separate engines so that
 requests can be answered at the same time. A global set in one request may not exist in the next,
 and a global left over from an earlier run may still be there. Keep shared state in
 `jakplyn.store` or in files, and reset per-run variables at the start of a job.
@@ -474,12 +474,12 @@ is left as the admin set it.
 **One file.** Host the `.js` or `.json` anywhere on `https://` and share the link. Admins use
 **From a URL**. Updates come from the same link.
 
-**A repository.** A `repository.json` lists several add-ons:
+**A repository.** A `repository.json` lists several plugins:
 
 ```json
 {
   "jakplyn": "repository/1",
-  "name": "My Add-ons",
+  "name": "My Plugins",
   "addons": [
     {
       "id": "hello",
@@ -509,10 +509,10 @@ repository does. After pushing, download the raw file and check its checksum onc
 
 ## Testing
 
-1. Paste the file into **Plugins → Add-on → Paste code**. The preview shows parse errors and the
+1. Paste the file into **Plugins → Add Plugins → Paste code**. The preview shows parse errors and the
    permission list before anything runs.
 2. Switch it on. If the code fails to load, switching it on reports the error.
-3. Call your routes while signed in. The add-on's page shows its log; use `jakplyn.log` freely.
+3. Call your routes while signed in. The plugin's page shows its log; use `jakplyn.log` freely.
 4. Start jobs from **Scheduled Tasks** with **Run**.
 5. To try a change, paste the new version with a higher `version`. Settings and the on/off state
    are kept because the `id` stays the same.

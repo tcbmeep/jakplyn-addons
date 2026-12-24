@@ -1,6 +1,6 @@
 {
   "jakplyn": "repository/1",
-  "name": "JAKPLYN Add-ons",
+  "name": "JAKPLYN Plugins",
   "addons": [
     {
       "id": "tmdb-metadata",
@@ -55,22 +55,22 @@
     {
       "id": "trailers",
       "name": "Movie Trailers",
-      "version": "2.0.0",
+      "version": "2.0.1",
       "kind": "script",
       "description": "Plays a movie's own trailer file, or downloads the trailer with yt-dlp (H.264/AAC MP4) and keeps it. Brings its own yt-dlp and deno; needs the server's ffmpeg.",
       "author": "JAKPLYN",
       "url": "https://raw.githubusercontent.com/tcbmeep/jakplyn-addons/main/trailers/trailers.js",
-      "sha256": "584bda08aebcb5c27650c2d98611622272a1a77573b0f142fb59f3d1624868c7"
+      "sha256": "dac79c4913636b15b2f4bac3a746f496f1a6174ef66d9f18647dd1c4e386c72a"
     },
     {
       "id": "theme-songs",
       "name": "TV Theme Songs",
-      "version": "2.1.0",
+      "version": "2.1.1",
       "kind": "script",
       "description": "Plays a show's own theme file (theme.mp3 and similar) when it has one, otherwise downloads the theme with yt-dlp and saves a loudness-normalised MP3 with ffmpeg. Brings its own yt-dlp and deno.",
       "author": "JAKPLYN",
       "url": "https://raw.githubusercontent.com/tcbmeep/jakplyn-addons/main/theme-songs/theme-songs.js",
-      "sha256": "fc03e4eff0284e5cf03ed25c0109ec3c48c14010d5805ef1eb59a663f845d031"
+      "sha256": "ac574ee4236d60e820e022a8ff67d0cea0d9967936ffba9b6ac76860adbb6ade"
     },
     {
       "id": "live-channels",
@@ -95,12 +95,12 @@
     {
       "id": "opensubtitles",
       "name": "OpenSubtitles Downloader",
-      "version": "2.2.0",
+      "version": "2.2.1",
       "kind": "script",
       "description": "Downloads missing subtitles from OpenSubtitles.com using your own API key, and lets viewers search and pick subtitles from the player.",
       "author": "JAKPLYN",
       "url": "https://raw.githubusercontent.com/tcbmeep/jakplyn-addons/main/opensubtitles/opensubtitles.js",
-      "sha256": "e4090788db6686c9635fd63974e7371dbe1541c8836a5eee1048ae30e61a1640"
+      "sha256": "2e59df8f5a4ce957e13fdb8ef02dd9272dcb73ada1bc29775b67377b1699e4bf"
     },
     {
       "id": "wd-pr4100",

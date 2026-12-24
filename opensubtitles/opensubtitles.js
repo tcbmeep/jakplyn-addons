@@ -3,7 +3,7 @@
   "jakplyn": "addon/1",
   "id": "opensubtitles",
   "name": "OpenSubtitles Downloader",
-  "version": "2.2.0",
+  "version": "2.2.1",
   "author": "JAKPLYN",
   "category": "media",
   "description": "Downloads missing subtitles from OpenSubtitles.com using your own API key, and lets viewers search and pick subtitles from the player. Automatic downloads match by file fingerprint and TMDb/IMDb id, never by title alone.",
@@ -319,7 +319,7 @@ jakplyn.route("GET /status", function () {
 // has no fingerprint and the title no TMDb/IMDb id, the title and episode are searched by name.
 jakplyn.route("GET /item/{id}/search", function (req) {
   var o = opts();
-  if (!o.key) return { status: 400, json: { error: "OpenSubtitles is not set up yet: an admin adds the API key in the add-on's settings" } };
+  if (!o.key) return { status: 400, json: { error: "OpenSubtitles is not set up yet: an admin adds the API key in the plugin's settings" } };
   var item = jakplyn.library.item(req.params.id);
   if (!item || !item.filePath) return { status: 404, json: { error: "no such title" } };
   var lang = String(req.query.lang || o.langs[0]).trim().toLowerCase();
@@ -384,7 +384,7 @@ jakplyn.route("POST /item/{id}/download", function (req) {
 
 jakplyn.job("missing", function (job) {
   var o = opts();
-  if (!o.key) return "OpenSubtitles API key not configured (set it in the add-on's settings)";
+  if (!o.key) return "OpenSubtitles API key not configured (set it in the plugin's settings)";
   // Engines are reused between runs: start from what is on disk.
   shards = {};
   var searches = 0, downloaded = 0, notFound = 0, stop = "";

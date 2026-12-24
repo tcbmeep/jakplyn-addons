@@ -3,7 +3,7 @@
   "jakplyn": "addon/1",
   "id": "trailers",
   "name": "Movie Trailers",
-  "version": "2.0.0",
+  "version": "2.0.1",
   "author": "JAKPLYN",
   "category": "media",
   "description": "Plays a movie's own trailer file when it has one, otherwise downloads the trailer with yt-dlp (H.264/AAC MP4) and keeps it. Brings its own yt-dlp and deno; nothing to install by hand.",
@@ -15,7 +15,7 @@
     { "key": "maxPerRun", "label": "Trailers per nightly run", "type": "int", "default": 5, "description": "How many missing trailers one run downloads (1-50)." }
   ],
   "jobs": [
-    { "id": "nightly", "name": "Download Movie Trailers (Nightly Window)", "description": "Downloads missing movie trailers during the nightly window set in the add-on's settings.", "intervalMinutes": 180, "heavy": true }
+    { "id": "nightly", "name": "Download Movie Trailers (Nightly Window)", "description": "Downloads missing movie trailers during the nightly window set in the plugin's settings.", "intervalMinutes": 180, "heavy": true }
   ],
   "tools": {
     "yt-dlp": {
