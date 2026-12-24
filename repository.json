@@ -43,6 +43,16 @@
       "sha256": "45f18878ed25128e5455f5b18813d8820fbeab11c6cfe7e7d8b095c11c736943"
     },
     {
+      "id": "weather",
+      "name": "Weather",
+      "version": "1.0.0",
+      "kind": "script",
+      "description": "Current weather and today's high and low for a ZIP or postal code, shown on the Roku screensaver. Each Roku sets its own ZIP code in its Settings. Uses Open-Meteo's free API, which is for personal use. No API key needed.",
+      "author": "JAKPLYN",
+      "url": "https://raw.githubusercontent.com/tcbmeep/jakplyn-addons/main/weather/weather.js",
+      "sha256": "0136b54f789be1246c2d90d70f0304859c66e1bacb682cf1792315da70837b90"
+    },
+    {
       "id": "trailers",
       "name": "Movie Trailers",
       "version": "2.0.0",
