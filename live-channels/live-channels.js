@@ -3,7 +3,7 @@
   "jakplyn": "addon/1",
   "id": "live-channels",
   "name": "24/7 Live Channels",
-  "version": "3.0.0",
+  "version": "3.1.0",
   "author": "JAKPLYN",
   "category": "live",
   "description": "Builds 24/7 genre, decade, TV, mixed TV-and-movie, science and nature channels from your own library. Shows play in story order, films rotate without repeats, and family titles stay on family channels.",
@@ -609,11 +609,20 @@ function guide(kidOnly) {
   if (!cs.channelsEnabled) return { builtAt: "", channels: [] };
   var sched = current();
   var now = Math.floor(Date.now() / 1000);
+  // A guide draws from the last half hour for two hours; lineup is every programme in that stretch,
+  // so the timeline has no gap before what is on now and nothing missing after what is next.
+  var from = now - (now % 1800);
+  var to = from + 9000;
   var out = [];
   for (var c = 0; c < sched.channels.length; c++) {
     var ch = sched.channels[c];
     if (cs.hiddenChannels.indexOf(ch.number) >= 0 || (kidOnly && !ch.kidSafe)) continue;
-    var e = { number: ch.number, id: ch.id, name: ch.name, category: ch.category, kidSafe: ch.kidSafe, titleCount: ch.titleCount, nowPlaying: null, offsetSec: 0, remainingSec: 0 };
+    var e = { number: ch.number, id: ch.id, name: ch.name, category: ch.category, kidSafe: ch.kidSafe, titleCount: ch.titleCount, nowPlaying: null, offsetSec: 0, remainingSec: 0, lineup: [] };
+    for (var j = 0; j < ch.slots.length; j++) {
+      var s = ch.slots[j];
+      if (s.endUnix > from && s.startUnix < to) e.lineup.push(s);
+      if (s.startUnix >= to) break;
+    }
     for (var i = 0; i < ch.slots.length; i++) {
       var sl = ch.slots[i];
       if (now >= sl.startUnix && now < sl.endUnix) {
