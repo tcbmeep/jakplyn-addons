@@ -3,10 +3,10 @@
   "jakplyn": "addon/1",
   "id": "live-channels",
   "name": "24/7 Live Channels",
-  "version": "2.4.0",
+  "version": "3.0.0",
   "author": "JAKPLYN",
   "category": "live",
-  "description": "Builds 24/7 genre, decade, TV genre, science and nature channels from your own library, with a fixed 48-hour schedule that is rebuilt every day.",
+  "description": "Builds 24/7 genre, decade, TV, mixed TV-and-movie, science and nature channels from your own library. Shows play in story order, films rotate without repeats, and family titles stay on family channels.",
   "permissions": { "library": true },
   "settings": [
     { "key": "minItems", "label": "Minimum Titles per Channel", "type": "int", "default": 2, "description": "Skip channels with fewer matching titles." }
@@ -31,11 +31,6 @@ function hasGenre(m, targets) {
     for (var j = 0; j < targets.length; j++) if (g.indexOf(targets[j]) >= 0) return true;
   }
   return false;
-}
-
-function isKidRated(m) {
-  var r = String(m.contentRating || "").trim().toUpperCase();
-  return ["G", "PG", "TV-Y", "TV-Y7", "TV-G", "TV-PG"].indexOf(r) >= 0 || hasGenre(m, ["family", "kids"]);
 }
 
 function genreSet(m) {
@@ -90,12 +85,35 @@ function isNature(m) {
   return documentary(m, ["crime", "horror", "talk show", "game show", "fantasy", "science fiction"]) && (hasKeyword(m, NATURE_KEYWORDS) || mentions(m, NATURE_WORDS));
 }
 
+var FAMILY_RATINGS = ["G", "PG", "TV-Y", "TV-Y7", "TV-G"];
+
+// A film made for families: rated for them, a family, kids or animated title, and not a grown-up
+// genre. Those play on the family channels, not between R-rated films on a genre channel.
+function isFamilyFilm(m) {
+  if (m.kind !== "movie") return false;
+  var r = String(m.contentRating || "").trim().toUpperCase();
+  if (FAMILY_RATINGS.indexOf(r) < 0) return false;
+  var g = genreSet(m);
+  if (g.horror || g.crime || g.thriller || g.war) return false;
+  return !!(g.family || g.kids || g.children || g.animation);
+}
+
 function movie(genres) {
-  return function (m) { return m.kind === "movie" && hasGenre(m, genres); };
+  return function (m) { return m.kind === "movie" && hasGenre(m, genres) && !isFamilyFilm(m); };
 }
 
 function tv(genres) {
-  return function (m) { return m.kind === "episode" && hasGenre(m, genres); };
+  return function (m) { return m.kind === "episode" && hasGenre(m, genres) && !isKidsShow(m); };
+}
+
+// Live-action shows: cartoons have channels of their own.
+function liveTV(genres) {
+  var base = tv(genres);
+  return function (m) { var g = genreSet(m); return base(m) && !g.animation && !g.reality; };
+}
+
+function mix(films, shows) {
+  return function (m) { return m.kind === "movie" ? films(m) : m.kind === "episode" && shows(m); };
 }
 
 function decade(from) {
@@ -121,10 +139,10 @@ var SPECS = [
   { number: 104, id: "horror", name: "Horror", category: "Movies", match: movie(["horror"]) },
   { number: 105, id: "thriller", name: "Thriller & Crime", category: "Movies", match: movie(["thriller", "crime"]) },
   { number: 106, id: "drama", name: "Drama", category: "Movies", match: movie(["drama"]) },
-  { number: 107, id: "family", name: "Family & Kids", category: "Movies", kidSafe: true, match: function (m) { return m.kind === "movie" && isKidRated(m); } },
+  { number: 107, id: "family", name: "Family & Kids", category: "Movies", kidSafe: true, match: isFamilyFilm },
   { number: 108, id: "docs", name: "Documentaries", category: "Movies", match: movie(["documentary"]) },
   { number: 109, id: "adventure", name: "Adventure", category: "Movies", match: movie(["adventure"]) },
-  { number: 110, id: "animation", name: "Animated Movies", category: "Movies", kidSafe: true, match: function (m) { return m.kind === "movie" && hasGenre(m, ["animation"]) && isKidRated(m); } },
+  { number: 110, id: "animation", name: "Animated Movies", category: "Movies", kidSafe: true, match: function (m) { return isFamilyFilm(m) && hasGenre(m, ["animation"]); } },
   { number: 111, id: "romance", name: "Romance", category: "Movies", match: movie(["romance"]) },
   { number: 112, id: "fantasy", name: "Fantasy", category: "Movies", match: movie(["fantasy"]) },
   { number: 113, id: "mystery", name: "Mystery", category: "Movies", match: movie(["mystery"]) },
@@ -144,11 +162,11 @@ var SPECS = [
   { number: 205, id: "2020s", name: "2020s Movies", category: "Decades", match: decade(2020) },
   { number: 206, id: "70s", name: "70s Movies", category: "Decades", match: decade(1970) },
   { number: 301, id: "tv-all", name: "24/7 TV Classics", category: "TV", match: function (m) { return m.kind === "episode"; } },
-  { number: 302, id: "tv-comedy", name: "Sitcoms", category: "TV", match: tv(["comedy"]) },
-  { number: 303, id: "tv-drama", name: "TV Drama", category: "TV", match: tv(["drama"]) },
+  { number: 302, id: "tv-comedy", name: "Sitcoms", category: "TV", match: liveTV(["comedy"]) },
+  { number: 303, id: "tv-drama", name: "TV Drama", category: "TV", match: liveTV(["drama"]) },
   { number: 304, id: "tv-crime", name: "Crime & Mystery TV", category: "TV", match: tv(["crime", "mystery"]) },
   { number: 305, id: "tv-scifi", name: "Sci-Fi & Fantasy TV", category: "TV", match: tv(["sci-fi", "science fiction", "fantasy"]) },
-  { number: 306, id: "tv-animation", name: "Cartoons", category: "TV", match: tv(["animation"]) },
+  { number: 306, id: "tv-animation", name: "Cartoons", category: "TV", kidSafe: true, minSeries: 3, match: function (m) { return m.kind === "episode" && hasGenre(m, ["animation"]) && isKidsShow(m); } },
   { number: 307, id: "tv-kids", name: "Kids TV", category: "TV", kidSafe: true, minSeries: 3, match: function (m) { return m.kind === "episode" && isKidsShow(m); } },
   { number: 308, id: "tv-reality", name: "Reality & Documentary TV", category: "TV", match: tv(["reality", "documentary"]) },
   { number: 309, id: "tv-action", name: "Action & Adventure TV", category: "TV", match: tv(["action", "adventure"]) },
@@ -158,20 +176,29 @@ var SPECS = [
   { number: 313, id: "tv-horror", name: "Horror & Paranormal TV", category: "TV", match: tv(["horror", "paranormal"]) },
   { number: 314, id: "tv-history", name: "History TV", category: "TV", match: tv(["history"]) },
   { number: 315, id: "tv-game-shows", name: "Game Shows & Competitions", category: "TV", match: tv(["game show", "competition"]) },
-  { number: 316, id: "tv-adult-animation", name: "Animation for Grown-Ups", category: "TV", match: function (m) { return m.kind === "episode" && hasGenre(m, ["animation"]) && !isKidRated(m); } },
+  { number: 316, id: "tv-adult-animation", name: "Animation for Grown-Ups", category: "TV", match: function (m) { return m.kind === "episode" && hasGenre(m, ["animation"]) && !isKidsShow(m); } },
   { number: 317, id: "tv-lifestyle", name: "Food, Travel & Home", category: "TV", match: tv(["food", "travel", "home and garden", "cooking"]) },
   { number: 318, id: "tv-western-war", name: "Westerns & War TV", category: "TV", match: tv(["western", "war"]) },
   { number: 401, id: "science", name: "Science & Tech", category: "Science & Nature", match: isScience },
-  { number: 402, id: "nature", name: "Animals & Nature", category: "Science & Nature", match: isNature }
+  { number: 402, id: "nature", name: "Animals & Nature", category: "Science & Nature", match: isNature },
+  { number: 501, id: "comedy-mix", name: "Comedy Mix", category: "TV & Movies", mixed: true, match: mix(movie(["comedy"]), liveTV(["comedy"])) },
+  { number: 502, id: "action-mix", name: "Action Mix", category: "TV & Movies", mixed: true, match: mix(movie(["action", "adventure"]), tv(["action", "adventure"])) },
+  { number: 503, id: "crime-mix", name: "Crime Mix", category: "TV & Movies", mixed: true, match: mix(movie(["crime", "mystery"]), tv(["crime", "mystery"])) },
+  { number: 504, id: "scifi-mix", name: "Sci-Fi Mix", category: "TV & Movies", mixed: true, match: mix(movie(["sci-fi", "science fiction", "fantasy"]), tv(["sci-fi", "science fiction", "fantasy"])) },
+  { number: 505, id: "scary-mix", name: "Horror & Suspense Mix", category: "TV & Movies", mixed: true, match: mix(movie(["horror", "thriller"]), tv(["horror", "thriller", "suspense", "paranormal"])) },
+  { number: 506, id: "drama-mix", name: "Drama Mix", category: "TV & Movies", mixed: true, match: mix(movie(["drama"]), liveTV(["drama"])) },
+  { number: 507, id: "family-mix", name: "Family Mix", category: "TV & Movies", mixed: true, kidSafe: true, minSeries: 3, match: mix(isFamilyFilm, isKidsShow) },
+  { number: 508, id: "true-stories", name: "True Stories", category: "TV & Movies", mixed: true, match: mix(movie(["documentary"]), tv(["documentary"])) }
 ];
 
-// A TV channel needs this many different series (films count one each), so a small library never
-// gets a channel of one show. Kids TV asks fewer: few libraries hold many children's shows.
+// A channel with shows needs this many different series, so a small library never gets a channel of
+// one show. Kids TV asks fewer: few libraries hold many children's shows.
 var MIN_SERIES = 5;
 
 function seriesCount(pool) {
   var seen = {}, n = 0;
   for (var i = 0; i < pool.length; i++) {
+    if (pool[i].kind !== "episode") continue;
     var id = pool[i].seriesId || pool[i].id;
     if (!seen[id]) { seen[id] = true; n++; }
   }
@@ -239,7 +266,33 @@ function loadMedia() {
     }
     out.push(e);
   });
+  estimateRuntimes(out, series);
   return out;
+}
+
+// Most episodes arrive without a runtime until their file is read. Booking every one as 42 minutes
+// lists a half-hour sitcom for twice its length, so a missing runtime is taken from the show's other
+// episodes, or else from what kind of show it is.
+function estimateRuntimes(items, series) {
+  var known = {};
+  for (var i = 0; i < items.length; i++) {
+    var e = items[i];
+    if (e.kind === "episode" && e.runtimeSec >= 300 && e.runtimeSec <= 4 * 3600) (known[e.seriesId] = known[e.seriesId] || []).push(e.runtimeSec);
+  }
+  var guess = {};
+  for (var sid in known) {
+    var list = known[sid].sort(function (a, b) { return a - b; });
+    guess[sid] = list[Math.floor(list.length / 2)];
+  }
+  for (var j = 0; j < items.length; j++) {
+    var m = items[j];
+    if (m.kind !== "episode" || m.runtimeSec >= 300) continue;
+    if (!guess[m.seriesId]) {
+      var g = genreSet(series[m.seriesId] || m);
+      guess[m.seriesId] = g.animation || g.kids || g.children || (g.comedy && !g.drama) ? 22 * 60 : 44 * 60;
+    }
+    m.runtimeSec = guess[m.seriesId];
+  }
 }
 
 function slotFor(m, cursor, dur) {
@@ -264,15 +317,179 @@ function slotFor(m, cursor, dur) {
   return sl;
 }
 
-function fill(list, start, horizon, first) {
-  var slots = [];
-  for (var cursor = start, i = first; cursor < horizon; i++) {
-    var m = list[i % list.length];
-    var dur = m.runtimeSec;
-    if (!(dur >= 300)) dur = m.kind === "episode" ? 42 * 60 : 105 * 60;
+var DAY = 86400;
+
+function runtimeOf(m) {
+  var d = m.runtimeSec;
+  if (!(d >= 300)) d = m.kind === "episode" ? 42 * 60 : 105 * 60;
+  return d;
+}
+
+function hashStr(str) {
+  var h = 2166136261;
+  for (var i = 0; i < str.length; i++) {
+    h ^= str.charCodeAt(i);
+    h = Math.imul(h, 16777619);
+  }
+  return h >>> 0;
+}
+
+// One channel's pool, split once: its films in a fixed shuffled order, and each series' episodes in
+// story order (specials left out when a show has regular seasons).
+function lineup(pool, seed, number) {
+  var movies = [], bySeries = {}, ids = [];
+  for (var i = 0; i < pool.length; i++) {
+    var m = pool[i];
+    if (m.kind === "episode") {
+      var sid = m.seriesId || m.id;
+      if (!bySeries[sid]) { bySeries[sid] = []; ids.push(sid); }
+      bySeries[sid].push(m);
+    } else {
+      movies.push(m);
+    }
+  }
+  ids.sort();
+  var series = [], wsum = 0, blockSec = 0;
+  for (var j = 0; j < ids.length; j++) {
+    var eps = bySeries[ids[j]];
+    var regular = eps.filter(function (e) { return (e.seasonNum || 0) > 0; });
+    if (regular.length > 0) eps = regular;
+    // Two copies of one episode (another quality, say) air once.
+    var seenEp = {};
+    eps = eps.filter(function (e) {
+      if (!(e.episodeNum > 0)) return true;
+      var key = (e.seasonNum || 0) + "x" + e.episodeNum;
+      if (seenEp[key]) return false;
+      seenEp[key] = true;
+      return true;
+    });
+    eps.sort(function (a, b) { return (a.seasonNum || 0) - (b.seasonNum || 0) || (a.episodeNum || 0) - (b.episodeNum || 0); });
+    var total = 0;
+    for (var k = 0; k < eps.length; k++) total += runtimeOf(eps[k]);
+    var avg = total / eps.length;
+    // Half-hour shows go out two at a time, like a block of a sitcom.
+    var s = { id: ids[j], eps: eps, block: avg <= 35 * 60 && eps.length > 1 ? 2 : 1, weight: Math.sqrt(eps.length), start: hashStr(ids[j] + ":" + seed) % eps.length };
+    wsum += s.weight;
+    blockSec += s.weight * avg * s.block;
+    series.push(s);
+  }
+  shuffle(movies, seed + number * 7919);
+  var movieSec = 0;
+  for (var n = 0; n < movies.length; n++) movieSec += runtimeOf(movies[n]);
+  if (movies.length) movieSec /= movies.length;
+  if (wsum) blockSec /= wsum;
+  // A channel with both plays two show blocks, then a film. These rates let any day work out where
+  // each show and the film order stand without laying out every day before it.
+  var cycle = (series.length ? 2 * blockSec : 0) + (movies.length ? movieSec : 0);
+  return {
+    movies: movies, series: series, wsum: wsum,
+    blocksPerDay: series.length ? (movies.length ? 2 : 1) * DAY / cycle : 0,
+    moviesPerDay: movies.length ? DAY / cycle : 0
+  };
+}
+
+var TRIM_OK = 15 * 60;
+
+// Which of the next films to play with left seconds of the day to go: any film while there is room
+// for more after it; near midnight, one that ends the day (losing at most its end credits), or the
+// first of two that do. -1 when nothing fits and the channel has shows to fill with instead.
+function fitFilm(movies, mi, left, hasShows) {
+  var n = movies.length, look = Math.min(n, 60), i, j;
+  var at = function (k) { return (mi + k) % n; };
+  var rt = function (k) { return runtimeOf(movies[at(k)]); };
+  if (left > 4 * 3600) return at(0);
+  // Ending the day means running past midnight by no more than the credits.
+  var ends = function (sec) { return sec >= left && sec <= left + TRIM_OK; };
+  for (i = 0; i < look; i++) if (ends(rt(i))) return at(i);
+  for (i = 0; i < look; i++) {
+    for (j = 0; j < look; j++) {
+      if (i !== j && rt(i) < left && ends(rt(i) + rt(j))) return at(i);
+    }
+  }
+  if (hasShows) {
+    for (i = 0; i < look; i++) if (rt(i) <= left - 1200) return at(i);
+    return -1;
+  }
+  // Films only and nothing ends the day: the one that leaves the least to cut.
+  var best = 0;
+  for (i = 1; i < look; i++) if (Math.abs(left - rt(i)) < Math.abs(left - rt(best))) best = i;
+  return at(best);
+}
+
+function chooseSeries(series, wsum, rnd, last) {
+  if (series.length === 1) return series[0];
+  for (var tries = 0; tries < 8; tries++) {
+    var x = rnd() * wsum;
+    for (var i = 0; i < series.length; i++) {
+      x -= series[i].weight;
+      if (x <= 0) break;
+    }
+    var pick = series[Math.min(i, series.length - 1)];
+    if (pick !== last) return pick;
+  }
+  return series[(series.indexOf(last) + 1) % series.length];
+}
+
+// A whole day for one channel, from midnight UTC to midnight, fixed by the seed and the date alone:
+// rebuilding on any day gives the same programmes. Near midnight it looks for something that fits
+// rather than starting a film it would have to cut off.
+function programDay(lu, seed, number, day) {
+  var start = day * DAY, end = start + DAY, cursor = start, slots = [];
+  var rnd = rng(seed + number * 7919 + day * 104729);
+  var mi = lu.movies.length ? Math.floor(day * lu.moviesPerDay) % lu.movies.length : 0;
+  var pos = {};
+  for (var i = 0; i < lu.series.length; i++) {
+    var s = lu.series[i];
+    pos[s.id] = (s.start + Math.floor(day * lu.blocksPerDay * (s.weight / lu.wsum) * s.block)) % s.eps.length;
+  }
+  var turn = 0, last = null;
+  function put(m) {
+    var dur = runtimeOf(m);
     slots.push(slotFor(m, cursor, dur));
     cursor += dur;
   }
+  while (cursor < end) {
+    var left = end - cursor;
+    var filmTurn = lu.movies.length && (!lu.series.length || turn % 3 === 2);
+    if (filmTurn) {
+      var pick = fitFilm(lu.movies, mi, left, !!lu.series.length);
+      if (pick < 0 && lu.series.length) { turn++; continue; }
+      if (pick < 0) pick = mi % lu.movies.length;
+      if (pick !== mi % lu.movies.length) {
+        var tmp = lu.movies[pick]; lu.movies[pick] = lu.movies[mi % lu.movies.length]; lu.movies[mi % lu.movies.length] = tmp;
+      }
+      put(lu.movies[mi % lu.movies.length]);
+      mi++;
+    } else {
+      var sr = chooseSeries(lu.series, lu.wsum, rnd, last);
+      // In the last half hour, a show whose next episode still fits.
+      if (left < 1800 && runtimeOf(sr.eps[pos[sr.id]]) > left + 120) {
+        for (var q = 0; q < lu.series.length; q++) {
+          var alt = lu.series[q];
+          if (runtimeOf(alt.eps[pos[alt.id]]) <= left + 120) { sr = alt; break; }
+        }
+      }
+      last = sr;
+      for (var b = 0; b < sr.block && cursor < end; b++) {
+        if (b > 0 && runtimeOf(sr.eps[pos[sr.id]]) > end - cursor + 120) break;
+        put(sr.eps[pos[sr.id]]);
+        pos[sr.id] = (pos[sr.id] + 1) % sr.eps.length;
+      }
+    }
+    turn++;
+  }
+  var tail = slots[slots.length - 1];
+  if (tail && tail.endUnix > end) {
+    tail.endUnix = end;
+    tail.durationSec = end - tail.startUnix;
+  }
+  return slots;
+}
+
+function programme(pool, seed, number, dayStart, hours) {
+  var lu = lineup(pool, seed, number);
+  var day0 = Math.floor(dayStart / DAY), slots = [];
+  for (var d = 0; d < Math.ceil(hours / 24); d++) slots = slots.concat(programDay(lu, seed, number, day0 + d));
   return slots;
 }
 
@@ -358,9 +575,11 @@ function build(reshuffle) {
     if (sp.when && !sp.when()) continue;
     var pool = media.filter(sp.match);
     if (pool.length < minItems) continue;
-    if (pool.some(function (m) { return m.kind === "episode"; }) && seriesCount(pool) < (sp.minSeries || MIN_SERIES)) continue;
-    shuffle(pool, seed + sp.number * 7919);
-    channels.push({ number: sp.number, id: sp.id, name: sp.name, category: sp.category, kidSafe: !!sp.kidSafe, titleCount: pool.length, slots: fill(pool, dayStart, horizon, 0) });
+    var hasShows = pool.some(function (m) { return m.kind === "episode"; });
+    if (hasShows && seriesCount(pool) < (sp.minSeries || MIN_SERIES)) continue;
+    // A mixed channel needs both, or it would only repeat another channel.
+    if (sp.mixed && (!hasShows || !pool.some(function (m) { return m.kind === "movie"; }))) continue;
+    channels.push({ number: sp.number, id: sp.id, name: sp.name, category: sp.category, kidSafe: !!sp.kidSafe, titleCount: pool.length, slots: programme(pool, seed, sp.number, dayStart, HOURS) });
   }
   channels.sort(function (a, b) { return a.number - b.number; });
   var sched = { seed: seed, builtAt: new Date().toISOString(), horizonUnix: horizon, channels: channels };
