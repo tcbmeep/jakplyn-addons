@@ -3,7 +3,7 @@
   "jakplyn": "addon/1",
   "id": "live-channels",
   "name": "24/7 Live Channels",
-  "version": "2.1.0",
+  "version": "2.1.1",
   "author": "JAKPLYN",
   "category": "live",
   "description": "Builds 24/7 genre, decade, TV and series-marathon channels from your own library, with a fixed 48-hour schedule that is rebuilt every day.",
@@ -19,8 +19,12 @@
 }
 */
 
-var SCHEDULE = "schedule.json";
+var INDEX = "channels.json";
+// Before 2.1.1 the whole schedule was one file; a new name leaves an older version nothing to misread.
+var LEGACY = "schedule.json";
+var SLOTS = "slots";
 var HOURS = 48;
+var loaded = null;
 
 function hasGenre(m, targets) {
   var gs = m.genres || [];
@@ -216,18 +220,77 @@ function marathons(media, dayStart, horizon) {
   return out;
 }
 
-function readSchedule() {
-  if (!jakplyn.files.exists(SCHEDULE)) return null;
+function readJSON(rel) {
+  if (!jakplyn.files.exists(rel)) return null;
   try {
-    return JSON.parse(jakplyn.files.readText(SCHEDULE));
+    return JSON.parse(jakplyn.files.readText(rel));
   } catch (e) {
     return null;
   }
 }
 
+function readIndex() {
+  return readJSON(INDEX);
+}
+
+// The saved schedule with every channel's slots, or null when it is missing, from an older
+// version, or not all there. Each script copy keeps the last one it read until a rebuild.
+function readSchedule() {
+  var idx = readIndex();
+  if (!idx || idx.format !== 2 || !idx.gen) return null;
+  if (loaded && loaded.gen === idx.gen) return loaded;
+  var channels = [];
+  try {
+    for (var i = 0; i < idx.channels.length; i++) {
+      var ch = idx.channels[i];
+      var copy = {};
+      for (var k in ch) copy[k] = ch[k];
+      copy.slots = JSON.parse(jakplyn.files.readText(SLOTS + "/" + idx.gen + "/" + ch.number + ".json"));
+      channels.push(copy);
+    }
+  } catch (e) {
+    return null;
+  }
+  loaded = { seed: idx.seed, builtAt: idx.builtAt, horizonUnix: idx.horizonUnix, gen: idx.gen, channels: channels };
+  return loaded;
+}
+
+// Each channel gets its own file: all of them in one outgrew the 1 MB an add-on file may hold.
+// A rebuild writes a new folder and then swaps the index in one step, so a guide never reads half
+// of one schedule and half of another.
+function save(sched) {
+  var gen = Date.now() + "-" + Math.floor(Math.random() * 1000000);
+  var index = [];
+  for (var i = 0; i < sched.channels.length; i++) {
+    var ch = sched.channels[i];
+    jakplyn.files.writeText(SLOTS + "/" + gen + "/" + ch.number + ".json", JSON.stringify(ch.slots));
+    var meta = {};
+    for (var k in ch) if (k !== "slots") meta[k] = ch[k];
+    index.push(meta);
+  }
+  var tmp = SLOTS + "/" + gen + "/index.tmp";
+  jakplyn.files.writeText(tmp, JSON.stringify({ format: 2, gen: gen, seed: sched.seed, builtAt: sched.builtAt, horizonUnix: sched.horizonUnix, channels: index }));
+  jakplyn.files.move(tmp, INDEX);
+  sched.gen = gen;
+  loaded = sched;
+  prune(gen);
+  if (jakplyn.files.exists(LEGACY)) jakplyn.files.remove(LEGACY);
+}
+
+// Older folders go once no guide could still be reading them; another build running at the same
+// moment may be writing a fresh one.
+function prune(keep) {
+  var cutoff = Date.now() - 10 * 60 * 1000;
+  var entries = jakplyn.files.list(SLOTS);
+  for (var i = 0; i < entries.length; i++) {
+    var name = entries[i].name;
+    if (name !== keep && parseInt(name, 10) < cutoff) jakplyn.files.remove(SLOTS + "/" + name);
+  }
+}
+
 function build(reshuffle) {
   var media = loadMedia();
-  var old = readSchedule();
+  var old = readIndex() || readJSON(LEGACY);
   var seed = old && old.seed && !reshuffle ? old.seed : Math.floor(Math.random() * 2147483647) + 1;
   var minItems = Math.max(1, Math.floor(Number(jakplyn.settings().minItems)) || 2);
   var now = new Date();
@@ -245,7 +308,7 @@ function build(reshuffle) {
   channels.sort(function (a, b) { return a.number - b.number; });
   channels = channels.concat(marathons(media, dayStart, horizon));
   var sched = { seed: seed, builtAt: new Date().toISOString(), horizonUnix: horizon, channels: channels };
-  jakplyn.files.writeText(SCHEDULE, JSON.stringify(sched));
+  save(sched);
   return sched;
 }
 
