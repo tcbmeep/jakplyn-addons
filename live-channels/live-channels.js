@@ -3,10 +3,10 @@
   "jakplyn": "addon/1",
   "id": "live-channels",
   "name": "24/7 Live Channels",
-  "version": "2.3.0",
+  "version": "2.4.0",
   "author": "JAKPLYN",
   "category": "live",
-  "description": "Builds 24/7 genre, decade and TV genre channels from your own library, with a fixed 48-hour schedule that is rebuilt every day.",
+  "description": "Builds 24/7 genre, decade, TV genre, science and nature channels from your own library, with a fixed 48-hour schedule that is rebuilt every day.",
   "permissions": { "library": true },
   "settings": [
     { "key": "minItems", "label": "Minimum Titles per Channel", "type": "int", "default": 2, "description": "Skip channels with fewer matching titles." }
@@ -38,6 +38,58 @@ function isKidRated(m) {
   return ["G", "PG", "TV-Y", "TV-Y7", "TV-G", "TV-PG"].indexOf(r) >= 0 || hasGenre(m, ["family", "kids"]);
 }
 
+function genreSet(m) {
+  var out = {};
+  var gs = m.genres || [];
+  for (var i = 0; i < gs.length; i++) out[String(gs[i]).toLowerCase()] = true;
+  return out;
+}
+
+var KID_LOW = ["", "G", "PG", "TV-Y", "TV-Y7", "TV-G", "TV-PG"];
+var NOT_FOR_KIDS = ["crime", "horror", "thriller", "reality", "game show", "documentary", "talk show", "news", "soap", "food"];
+
+// A rating of TV-PG says a show is fine for families to watch, not that it is made for children:
+// Perry Mason is TV-PG. A show is for kids when it is rated for them, labelled for them, or is a
+// family show rated G or animated, and is not one of the grown-up genres.
+function isKidsShow(m) {
+  var r = String(m.contentRating || "").trim().toUpperCase();
+  if (r === "TV-Y" || r === "TV-Y7") return true;
+  if (KID_LOW.indexOf(r) < 0) return false;
+  var g = genreSet(m);
+  if (g.children || g.kids) return true;
+  for (var i = 0; i < NOT_FOR_KIDS.length; i++) if (g[NOT_FOR_KIDS[i]]) return false;
+  return !!g.family && (r === "TV-G" || r === "G" || !!g.animation);
+}
+
+// Keywords are whole phrases ("nature documentary"), so they are compared whole: a part would let
+// "nature versus nurture" into a wildlife channel.
+function hasKeyword(m, words) {
+  var ks = m.keywords || [];
+  for (var i = 0; i < ks.length; i++) if (words.indexOf(String(ks[i]).toLowerCase()) >= 0) return true;
+  return false;
+}
+
+function documentary(m, excluded) {
+  if (m.kind !== "movie" && m.kind !== "episode") return false;
+  var g = genreSet(m);
+  if (!g.documentary) return false;
+  for (var i = 0; i < excluded.length; i++) if (g[excluded[i]]) return false;
+  return true;
+}
+
+var SCIENCE_KEYWORDS = ["science and technology documentary", "science documentary", "science", "technology", "space exploration", "astronomy", "astrophysics", "physics", "chemistry", "biology", "engineering", "invention", "mars the planet", "outer space", "nasa"];
+var SCIENCE_WORDS = ["science", "scientific", "engineer", "technolog", "physics", "astronom", "manufactur", "invention", "nasa"];
+var NATURE_KEYWORDS = ["nature documentary", "wildlife documentary", "wildlife", "animal", "animals", "animal behavior", "zoology", "dinosaur", "marine life", "natural history", "safari"];
+var NATURE_WORDS = ["wildlife", "animal", "species", "dinosaur", "natural world"];
+
+function isScience(m) {
+  return documentary(m, ["crime", "horror", "talk show", "game show", "fantasy"]) && (hasKeyword(m, SCIENCE_KEYWORDS) || mentions(m, SCIENCE_WORDS));
+}
+
+function isNature(m) {
+  return documentary(m, ["crime", "horror", "talk show", "game show", "fantasy", "science fiction"]) && (hasKeyword(m, NATURE_KEYWORDS) || mentions(m, NATURE_WORDS));
+}
+
 function movie(genres) {
   return function (m) { return m.kind === "movie" && hasGenre(m, genres); };
 }
@@ -50,8 +102,10 @@ function decade(from) {
   return function (m) { return m.kind === "movie" && m.year >= from && m.year <= from + 9; };
 }
 
+// An episode is read with its series' plot, which says what the show is about.
 function mentions(m, words) {
   var text = (String(m.title || "") + " " + String(m.overview || "")).toLowerCase();
+  if (m.art) text += " " + String(m.art.overview || "").toLowerCase();
   for (var i = 0; i < words.length; i++) if (text.indexOf(words[i]) >= 0) return true;
   return false;
 }
@@ -95,7 +149,7 @@ var SPECS = [
   { number: 304, id: "tv-crime", name: "Crime & Mystery TV", category: "TV", match: tv(["crime", "mystery"]) },
   { number: 305, id: "tv-scifi", name: "Sci-Fi & Fantasy TV", category: "TV", match: tv(["sci-fi", "science fiction", "fantasy"]) },
   { number: 306, id: "tv-animation", name: "Cartoons", category: "TV", match: tv(["animation"]) },
-  { number: 307, id: "tv-kids", name: "Kids TV", category: "TV", kidSafe: true, match: function (m) { return m.kind === "episode" && isKidRated(m); } },
+  { number: 307, id: "tv-kids", name: "Kids TV", category: "TV", kidSafe: true, minSeries: 3, match: function (m) { return m.kind === "episode" && isKidsShow(m); } },
   { number: 308, id: "tv-reality", name: "Reality & Documentary TV", category: "TV", match: tv(["reality", "documentary"]) },
   { number: 309, id: "tv-action", name: "Action & Adventure TV", category: "TV", match: tv(["action", "adventure"]) },
   { number: 310, id: "tv-reality-only", name: "Reality TV", category: "TV", match: tv(["reality"]) },
@@ -106,10 +160,13 @@ var SPECS = [
   { number: 315, id: "tv-game-shows", name: "Game Shows & Competitions", category: "TV", match: tv(["game show", "competition"]) },
   { number: 316, id: "tv-adult-animation", name: "Animation for Grown-Ups", category: "TV", match: function (m) { return m.kind === "episode" && hasGenre(m, ["animation"]) && !isKidRated(m); } },
   { number: 317, id: "tv-lifestyle", name: "Food, Travel & Home", category: "TV", match: tv(["food", "travel", "home and garden", "cooking"]) },
-  { number: 318, id: "tv-western-war", name: "Westerns & War TV", category: "TV", match: tv(["western", "war"]) }
+  { number: 318, id: "tv-western-war", name: "Westerns & War TV", category: "TV", match: tv(["western", "war"]) },
+  { number: 401, id: "science", name: "Science & Tech", category: "Science & Nature", match: isScience },
+  { number: 402, id: "nature", name: "Animals & Nature", category: "Science & Nature", match: isNature }
 ];
 
-// A TV channel needs this many different series, so a small library never gets a channel of one show.
+// A TV channel needs this many different series (films count one each), so a small library never
+// gets a channel of one show. Kids TV asks fewer: few libraries hold many children's shows.
 var MIN_SERIES = 5;
 
 function seriesCount(pool) {
@@ -150,12 +207,26 @@ function loadKind(kind, each) {
   }
 }
 
-// Episodes rarely carry genres or a rating of their own, so they take their series'.
+// Only documentaries need keywords, and a whole library's would be slow to read. Servers before
+// library.keywords give none, and the science and nature channels then go by the plot alone.
+function attachKeywords(items) {
+  if (typeof jakplyn.library.keywords !== "function") return;
+  var want = items.filter(function (m) { return genreSet(m).documentary; });
+  for (var i = 0; i < want.length; i += 500) {
+    var part = want.slice(i, i + 500);
+    var found = jakplyn.library.keywords(part.map(function (m) { return m.id; }));
+    for (var j = 0; j < part.length; j++) part[j].keywords = found[part[j].id] || [];
+  }
+}
+
+// Episodes rarely carry genres, a rating or keywords of their own, so they take their series'.
 function loadMedia() {
   var series = {};
-  loadKind("series", function (s) { series[s.id] = s; });
+  var seriesList = [];
+  loadKind("series", function (s) { series[s.id] = s; seriesList.push(s); });
   var out = [];
   loadKind("movie", function (m) { if (m.filePath) out.push(m); });
+  attachKeywords(seriesList.concat(out));
   loadKind("episode", function (e) {
     if (!e.filePath) return;
     var s = series[e.seriesId];
@@ -163,6 +234,7 @@ function loadMedia() {
       e.seriesTitle = s.title;
       if (!e.genres || e.genres.length === 0) e.genres = s.genres;
       if (!e.contentRating) e.contentRating = s.contentRating;
+      if (s.keywords) e.keywords = s.keywords;
       e.art = s;
     }
     out.push(e);
@@ -286,7 +358,7 @@ function build(reshuffle) {
     if (sp.when && !sp.when()) continue;
     var pool = media.filter(sp.match);
     if (pool.length < minItems) continue;
-    if (pool[0].kind === "episode" && seriesCount(pool) < MIN_SERIES) continue;
+    if (pool.some(function (m) { return m.kind === "episode"; }) && seriesCount(pool) < (sp.minSeries || MIN_SERIES)) continue;
     shuffle(pool, seed + sp.number * 7919);
     channels.push({ number: sp.number, id: sp.id, name: sp.name, category: sp.category, kidSafe: !!sp.kidSafe, titleCount: pool.length, slots: fill(pool, dayStart, horizon, 0) });
   }

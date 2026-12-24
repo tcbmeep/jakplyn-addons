@@ -75,12 +75,12 @@
     {
       "id": "live-channels",
       "name": "24/7 Live Channels",
-      "version": "2.3.0",
+      "version": "2.4.0",
       "kind": "script",
-      "description": "Builds 24/7 genre, decade and TV genre channels from your own library, with a fixed 48-hour schedule that is rebuilt every day.",
+      "description": "Builds 24/7 genre, decade, TV genre, science and nature channels from your own library, with a fixed 48-hour schedule that is rebuilt every day.",
       "author": "JAKPLYN",
       "url": "https://raw.githubusercontent.com/tcbmeep/jakplyn-addons/main/live-channels/live-channels.js",
-      "sha256": "671e85069353d8c8fa889b8329ce4a92585109a2a1fc76e9280543de5bbbd1ad"
+      "sha256": "d8d872097cb59109cddf37219b79068823adadad7cbbdc9edc9ea1fd84dace8c"
     },
     {
       "id": "live-news",
