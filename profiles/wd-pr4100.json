@@ -2,10 +2,10 @@
   "jakplyn": "profile/1",
   "id": "wd-pr4100",
   "name": "WD My Cloud PR4100",
-  "version": "2.0.0",
+  "version": "2.1.0",
   "author": "JAKPLYN",
   "category": "hardware",
-  "description": "Sets playback to what the PR4100's Intel N3710 GPU supports (VA-API H.264 encoding; no HEVC, AV1 or VA-API tone mapping) and puts the earlier settings back when switched off. Shows the fan speed and board temperature from WD's own fan service.",
+  "description": "Sets playback to what the PR4100's Intel N3710 GPU supports (VA-API H.264 encoding; no HEVC, AV1 or VA-API tone mapping) and puts the earlier settings back when switched off. Shows the fan speed and board temperature from WD's own fan service, and the PR4100's power use and electricity cost on the Dashboard.",
   "detect": [
     { "os": "linux" },
     { "anyExists": ["/usr/sbin/fan_control", "/usr/local/sbin/fan_control", "/tmp/fan_rpm"] },
@@ -21,6 +21,15 @@
       "allowAV1Encode": false,
       "enableVppToneMapping": false
     }
+  },
+  "power": {
+    "baseWatts": 10,
+    "spinningDriveWatts": 5,
+    "sleepingDriveWatts": 0.7,
+    "cpuMaxWatts": 5.5,
+    "streamWatts": 2.5,
+    "diskWattsPerMBs": 0.08,
+    "diskMaxWatts": 8
   },
   "sensors": [
     { "id": "fan", "label": "Fan", "unit": "rpm", "file": "/tmp/fan_rpm", "maxAgeSec": 900 },

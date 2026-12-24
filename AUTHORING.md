@@ -469,6 +469,22 @@ is left as the admin set it.
 | `maxAgeSec` | Ignore the file if it hasn't changed for this long |
 | `min` / `max` | Ignore readings outside this range |
 
+**`power`**: optional. The machine's power model; with it, the Dashboard shows the machine's
+power use and electricity cost while the profile is switched on. Without a profile that has one,
+no power use is shown, because a guess for unknown hardware would be wrong. The estimate in watts
+adds up these parts:
+
+| Field | |
+|---|---|
+| `baseWatts` | The machine idle, with no drives counted (above 0) |
+| `spinningDriveWatts` | Each hard drive that is spinning |
+| `sleepingDriveWatts` | Each hard drive that is asleep |
+| `cpuMaxWatts` | Extra at 100% CPU, scaled by the load |
+| `streamWatts` | Extra while anything is playing |
+| `diskWattsPerMBs` / `diskMaxWatts` | Extra per MB/s of disk traffic, up to the maximum |
+
+Watts fields run from 0 to 500; `diskWattsPerMBs` from 0 to 10.
+
 ## Publishing
 
 **One file.** Host the `.js` or `.json` anywhere on `https://` and share the link. Admins use
