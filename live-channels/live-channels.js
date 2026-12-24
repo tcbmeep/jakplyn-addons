@@ -3,15 +3,13 @@
   "jakplyn": "addon/1",
   "id": "live-channels",
   "name": "24/7 Live Channels",
-  "version": "2.1.1",
+  "version": "2.3.0",
   "author": "JAKPLYN",
   "category": "live",
-  "description": "Builds 24/7 genre, decade, TV and series-marathon channels from your own library, with a fixed 48-hour schedule that is rebuilt every day.",
+  "description": "Builds 24/7 genre, decade and TV genre channels from your own library, with a fixed 48-hour schedule that is rebuilt every day.",
   "permissions": { "library": true },
   "settings": [
-    { "key": "minItems", "label": "Minimum Titles per Channel", "type": "int", "default": 2, "description": "Skip channels with fewer matching titles." },
-    { "key": "marathons", "label": "Series Marathon Channels", "type": "int", "default": 30, "description": "One channel per series, in episode order, for the series with the most episodes. 0 turns them off." },
-    { "key": "marathonMin", "label": "Episodes for a Marathon", "type": "int", "default": 6, "description": "A series needs at least this many episodes for its own channel." }
+    { "key": "minItems", "label": "Minimum Titles per Channel", "type": "int", "default": 2, "description": "Skip channels with fewer matching titles." }
   ],
   "jobs": [
     { "id": "refresh", "name": "Refresh Live Channels Schedule", "description": "Builds the next 48 hours for every channel from the current library.", "intervalMinutes": 1440, "enabled": true }
@@ -99,8 +97,29 @@ var SPECS = [
   { number: 306, id: "tv-animation", name: "Cartoons", category: "TV", match: tv(["animation"]) },
   { number: 307, id: "tv-kids", name: "Kids TV", category: "TV", kidSafe: true, match: function (m) { return m.kind === "episode" && isKidRated(m); } },
   { number: 308, id: "tv-reality", name: "Reality & Documentary TV", category: "TV", match: tv(["reality", "documentary"]) },
-  { number: 309, id: "tv-action", name: "Action & Adventure TV", category: "TV", match: tv(["action", "adventure"]) }
+  { number: 309, id: "tv-action", name: "Action & Adventure TV", category: "TV", match: tv(["action", "adventure"]) },
+  { number: 310, id: "tv-reality-only", name: "Reality TV", category: "TV", match: tv(["reality"]) },
+  { number: 311, id: "tv-docuseries", name: "Docuseries", category: "TV", match: tv(["documentary"]) },
+  { number: 312, id: "tv-thriller", name: "Thriller & Suspense TV", category: "TV", match: tv(["thriller", "suspense"]) },
+  { number: 313, id: "tv-horror", name: "Horror & Paranormal TV", category: "TV", match: tv(["horror", "paranormal"]) },
+  { number: 314, id: "tv-history", name: "History TV", category: "TV", match: tv(["history"]) },
+  { number: 315, id: "tv-game-shows", name: "Game Shows & Competitions", category: "TV", match: tv(["game show", "competition"]) },
+  { number: 316, id: "tv-adult-animation", name: "Animation for Grown-Ups", category: "TV", match: function (m) { return m.kind === "episode" && hasGenre(m, ["animation"]) && !isKidRated(m); } },
+  { number: 317, id: "tv-lifestyle", name: "Food, Travel & Home", category: "TV", match: tv(["food", "travel", "home and garden", "cooking"]) },
+  { number: 318, id: "tv-western-war", name: "Westerns & War TV", category: "TV", match: tv(["western", "war"]) }
 ];
+
+// A TV channel needs this many different series, so a small library never gets a channel of one show.
+var MIN_SERIES = 5;
+
+function seriesCount(pool) {
+  var seen = {}, n = 0;
+  for (var i = 0; i < pool.length; i++) {
+    var id = pool[i].seriesId || pool[i].id;
+    if (!seen[id]) { seen[id] = true; n++; }
+  }
+  return n;
+}
 
 // A small seeded generator, so a seed always gives the same order.
 function rng(seed) {
@@ -185,41 +204,6 @@ function fill(list, start, horizon, first) {
   return slots;
 }
 
-// One channel per series with enough episodes, played in order; each day picks up where the last left off.
-function marathons(media, dayStart, horizon) {
-  var limit = Math.floor(Number(jakplyn.settings().marathons));
-  if (!(limit >= 0)) limit = 30;
-  var minEps = Math.max(2, Math.floor(Number(jakplyn.settings().marathonMin)) || 6);
-  if (limit === 0) return [];
-  var bySeries = {};
-  for (var i = 0; i < media.length; i++) {
-    var e = media[i];
-    if (e.kind !== "episode" || !e.seriesId || !e.seriesTitle) continue;
-    (bySeries[e.seriesId] = bySeries[e.seriesId] || []).push(e);
-  }
-  var groups = [];
-  for (var id in bySeries) if (bySeries[id].length >= minEps) groups.push(bySeries[id]);
-  groups.sort(function (a, b) { return b.length - a.length || String(a[0].seriesTitle).localeCompare(String(b[0].seriesTitle)); });
-  groups = groups.slice(0, limit);
-  groups.sort(function (a, b) { return String(a[0].seriesTitle).localeCompare(String(b[0].seriesTitle)); });
-  var day = Math.floor(dayStart / 86400);
-  var out = [];
-  for (var g = 0; g < groups.length; g++) {
-    var eps = groups[g];
-    eps.sort(function (a, b) {
-      var sa = a.seasonNum > 0 ? a.seasonNum : 9999, sb = b.seasonNum > 0 ? b.seasonNum : 9999;
-      return sa - sb || (a.episodeNum || 0) - (b.episodeNum || 0);
-    });
-    var s0 = eps[0];
-    out.push({
-      number: 401 + g, id: "series-" + s0.seriesId, name: s0.seriesTitle, category: "Marathons",
-      kidSafe: isKidRated(s0), titleCount: eps.length,
-      slots: fill(eps, dayStart, horizon, (day * 24) % eps.length)
-    });
-  }
-  return out;
-}
-
 function readJSON(rel) {
   if (!jakplyn.files.exists(rel)) return null;
   try {
@@ -302,11 +286,11 @@ function build(reshuffle) {
     if (sp.when && !sp.when()) continue;
     var pool = media.filter(sp.match);
     if (pool.length < minItems) continue;
+    if (pool[0].kind === "episode" && seriesCount(pool) < MIN_SERIES) continue;
     shuffle(pool, seed + sp.number * 7919);
     channels.push({ number: sp.number, id: sp.id, name: sp.name, category: sp.category, kidSafe: !!sp.kidSafe, titleCount: pool.length, slots: fill(pool, dayStart, horizon, 0) });
   }
   channels.sort(function (a, b) { return a.number - b.number; });
-  channels = channels.concat(marathons(media, dayStart, horizon));
   var sched = { seed: seed, builtAt: new Date().toISOString(), horizonUnix: horizon, channels: channels };
   save(sched);
   return sched;
