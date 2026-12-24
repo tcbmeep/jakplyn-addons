@@ -85,22 +85,22 @@
     {
       "id": "live-news",
       "name": "Official Direct HLS News",
-      "version": "2.1.1",
+      "version": "2.2.0",
       "kind": "script",
-      "description": "Free official 24/7 broadcaster HLS news streams, played directly by clients with no server transcoding, plus any station streams you add yourself.",
+      "description": "Free official 24/7 broadcaster HLS news streams, played directly by clients with no server transcoding, plus your local stations: look them up by town or ZIP code from FCC records and save the ones you want.",
       "author": "JAKPLYN",
       "url": "https://raw.githubusercontent.com/tcbmeep/jakplyn-addons/main/live-news/live-news.js",
-      "sha256": "abd440c51d8af548e106da79100093921d625b1af4c5eb992a6c76e3b3f2057b"
+      "sha256": "0913971372e58b7dd308825cfe38afff1d6def075fa85bf8793ef79b0152532e"
     },
     {
       "id": "opensubtitles",
       "name": "OpenSubtitles Downloader",
-      "version": "2.0.0",
+      "version": "2.1.0",
       "kind": "script",
-      "description": "Downloads missing subtitles from OpenSubtitles.com using your own API key. Matches by file fingerprint and TMDb/IMDb id, never by title alone.",
+      "description": "Downloads missing subtitles from OpenSubtitles.com using your own API key, and lets viewers search and pick subtitles from the player.",
       "author": "JAKPLYN",
       "url": "https://raw.githubusercontent.com/tcbmeep/jakplyn-addons/main/opensubtitles/opensubtitles.js",
-      "sha256": "d63be3f214104fa1f3c0980e268abd6dd73d3eddbac38ab91c81107d536c34cf"
+      "sha256": "d6d28ef25a8f9ec70150e4c41ccef67501ca5afd9c3052fe03a0a52c616fd7c3"
     },
     {
       "id": "wd-pr4100",
