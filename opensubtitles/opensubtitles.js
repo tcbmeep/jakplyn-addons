@@ -3,7 +3,7 @@
   "jakplyn": "addon/1",
   "id": "opensubtitles",
   "name": "OpenSubtitles Downloader",
-  "version": "2.1.0",
+  "version": "2.2.0",
   "author": "JAKPLYN",
   "category": "media",
   "description": "Downloads missing subtitles from OpenSubtitles.com using your own API key, and lets viewers search and pick subtitles from the player. Automatic downloads match by file fingerprint and TMDb/IMDb id, never by title alone.",
@@ -152,8 +152,9 @@ function pickBest(results, lang, haveId, season, episode) {
 }
 
 // Spends one download from the quota and saves the file beside the video, byte for byte. A viewer's
-// pick never replaces an earlier file: it is saved as the next numbered copy (another).
-function downloadTo(o, item, lang, fileId, another) {
+// pick replaces that language's subtitle files (replace); a server too old for that keeps them
+// and saves the next numbered copy instead.
+function downloadTo(o, item, lang, fileId, replace) {
   var dr = JSON.parse(authed(o, "POST", "/download", "", { file_id: fileId }));
   if (!dr.link) throw new Error("download response had no link");
   if (!/^https:\/\//i.test(dr.link)) throw new Error("download link is not https");
@@ -163,7 +164,13 @@ function downloadTo(o, item, lang, fileId, another) {
     if (r.status !== 200) throw new Error("subtitle file fetch returned " + r.status);
     var ext = String(dr.file_name || "").split(".").pop().toLowerCase();
     if (!SUB_EXT[ext] || ext === "sub") ext = "srt";
-    return jakplyn.library.writeSubtitle(item.id, lang, ext, "", { file: tmp, another: !!another });
+    if (!replace) return jakplyn.library.writeSubtitle(item.id, lang, ext, "", { file: tmp });
+    try {
+      return jakplyn.library.writeSubtitle(item.id, lang, ext, "", { file: tmp, replace: true });
+    } catch (e) {
+      if (!/exists/i.test(String(e.message || e))) throw e;
+      return jakplyn.library.writeSubtitle(item.id, lang, ext, "", { file: tmp, another: true });
+    }
   } finally {
     jakplyn.files.remove(tmp);
   }
