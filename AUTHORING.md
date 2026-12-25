@@ -76,6 +76,7 @@ manifest without running anything, so the admin can see the permissions before a
 | `jobs` | no | See [Scheduled jobs](#scheduled-jobs). |
 | `tools` | no | See [Programs a plugin brings](#programs-a-plugin-brings-tools). |
 | `metadata` | no | Makes the plugin a metadata provider. See [Metadata providers](#metadata-providers). |
+| `subtitleSearch` | no | Lets viewers search and download subtitles through the plugin. See [Subtitle search](#subtitle-search). |
 
 The server rejects any field it does not know, which catches typos such as `"permission"` before
 install.
@@ -258,6 +259,29 @@ How the server uses them:
 
 [tmdb-metadata.js](tmdb-metadata/tmdb-metadata.js) and [omdb-metadata.js](omdb-metadata/omdb-metadata.js)
 are complete examples.
+
+## Subtitle search
+
+The apps' Subtitles window searches through whichever enabled plugin declares `subtitleSearch`.
+They never look for a plugin by its id. The plugin needs the `subtitles` permission.
+
+```json
+"subtitleSearch": { "source": "OpenSubtitles" }
+```
+
+`source` is the service's name as viewers see it ("Searching OpenSubtitles..."), up to 40
+characters. If more than one plugin declares a subtitle search, the apps use the first by name.
+
+The plugin answers three routes:
+
+| Route | Answer |
+|---|---|
+| `GET /status` | `{ configured, languages }`: `configured` is false until the plugin can search (an API key is missing, for example); `languages` are codes such as `en`, preferred first. |
+| `GET /item/{id}/search?lang=en` | `{ results: [...] }`, best first. Each result has `fileId`, and may have `release`, `fileName`, `downloadCount`, `moviehashMatch`, `hearingImpaired`, `machineTranslated` and `fromTrusted`. |
+| `POST /item/{id}/download` | Body `{ fileId, lang }`. Writes the file with `library.writeSubtitle` and answers `{ saved: true, file }`, the new file's name. |
+
+An error answers with a status of 400 or more and `{ error }`; the apps show `error` to the viewer.
+[opensubtitles.js](opensubtitles/opensubtitles.js) is a complete example.
 
 ## The `jakplyn` object
 

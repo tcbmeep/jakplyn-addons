@@ -3,7 +3,7 @@
   "jakplyn": "addon/1",
   "id": "opensubtitles",
   "name": "OpenSubtitles Downloader",
-  "version": "2.2.1",
+  "version": "2.3.0",
   "author": "JAKPLYN",
   "category": "media",
   "description": "Downloads missing subtitles from OpenSubtitles.com using your own API key, and lets viewers search and pick subtitles from the player. Automatic downloads match by file fingerprint and TMDb/IMDb id, never by title alone.",
@@ -12,6 +12,7 @@
     "subtitles": true,
     "network": ["api.opensubtitles.com", "*.opensubtitles.com", "opensubtitles.com", "*.opensubtitles.org"]
   },
+  "subtitleSearch": { "source": "OpenSubtitles" },
   "settings": [
     { "key": "apiKey", "label": "OpenSubtitles API Key", "type": "string", "default": "", "secret": true, "description": "Free consumer key from opensubtitles.com/consumers." },
     { "key": "languages", "label": "Preferred Languages", "type": "string", "default": "en", "description": "Comma-separated codes in order of preference (e.g. en,es)." },
