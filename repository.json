@@ -95,12 +95,12 @@
     {
       "id": "opensubtitles",
       "name": "OpenSubtitles Downloader",
-      "version": "2.3.0",
+      "version": "2.4.0",
       "kind": "script",
       "description": "Downloads missing subtitles from OpenSubtitles.com using your own API key, and lets viewers search and pick subtitles from the player.",
       "author": "JAKPLYN",
       "url": "https://raw.githubusercontent.com/tcbmeep/jakplyn-addons/main/opensubtitles/opensubtitles.js",
-      "sha256": "ed9231940df5b1d8b75e22c760f9b85b1b6828aebf72879de2d0c6eb7d4a9672"
+      "sha256": "f8f2cc5cd5e1eb63bf74cc5e5301cd52be2cd94d9946730e31c1868d50e7db44"
     },
     {
       "id": "wd-pr4100",

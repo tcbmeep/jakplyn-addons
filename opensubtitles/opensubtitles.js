@@ -3,7 +3,7 @@
   "jakplyn": "addon/1",
   "id": "opensubtitles",
   "name": "OpenSubtitles Downloader",
-  "version": "2.3.0",
+  "version": "2.4.0",
   "author": "JAKPLYN",
   "category": "media",
   "description": "Downloads missing subtitles from OpenSubtitles.com using your own API key, and lets viewers search and pick subtitles from the player. Automatic downloads match by file fingerprint and TMDb/IMDb id, never by title alone.",
@@ -134,17 +134,75 @@ function search(o, params) {
   return out;
 }
 
-// Exact file match first, then trusted uploaders, then not hearing-impaired, then popularity.
+// A subtitle is timed to one release: the same source (web, Blu-ray, HDTV...), resolution, encode
+// and group as the file it came from. The traits a release name carries, in one spelling each.
+var SOURCES = { webdl: "web", web: "web", webrip: "webrip", bluray: "bluray", bdrip: "bluray", brrip: "bluray", bdremux: "bluray", remux: "bluray", hdtv: "hdtv", pdtv: "hdtv", dvdrip: "dvd", dvd: "dvd" };
+var CODECS = { x264: "h264", h264: "h264", avc: "h264", x265: "h265", h265: "h265", hevc: "h265" };
+var NOT_GROUPS = { mkv: true, mp4: true, avi: true, srt: true, eng: true, en: true };
+
+function releaseTraits(name) {
+  var base = String(name || "").toLowerCase().replace(/\.(mkv|mp4|avi|m4v|ts|srt|ass|ssa|vtt|sub)$/, "");
+  var t = { source: "", res: "", codec: "", group: "" };
+  var words = base.replace(/web[ ._-]?dl/g, "webdl").replace(/blu[ ._-]?ray/g, "bluray").split(/[^a-z0-9]+/);
+  for (var i = 0; i < words.length; i++) {
+    var w = words[i];
+    if (!t.source && SOURCES[w]) t.source = SOURCES[w];
+    if (!t.res && /^(2160|1080|720|576|480)[pi]$/.test(w)) t.res = w.slice(0, -1);
+    if (!t.res && w === "4k") t.res = "2160";
+    if (!t.codec && CODECS[w]) t.codec = CODECS[w];
+  }
+  var g = /-([a-z0-9]{2,15})\s*(\[[^\]]*\])?\s*$/.exec(base);
+  if (g && !NOT_GROUPS[g[1]] && !SOURCES[g[1]] && !/^\d+p$/.test(g[1])) t.group = g[1];
+  return t;
+}
+
+// How well a subtitle's release name fits the file: the group counts most, then the source,
+// the resolution and the encode. Traits the file name does not carry count for nothing.
+function releaseScore(file, sub) {
+  var score = 0;
+  if (file.group && file.group === sub.group) score += 4;
+  if (file.source && file.source === sub.source) score += 3;
+  if (file.res && file.res === sub.res) score += 2;
+  if (file.codec && file.codec === sub.codec) score += 1;
+  return score;
+}
+
+function rankResults(list, fileName) {
+  var file = releaseTraits(fileName);
+  list.forEach(function (r) {
+    var sc = Math.max(releaseScore(file, releaseTraits(r.release)), releaseScore(file, releaseTraits(r.fileName)));
+    r.releaseScore = sc;
+    r.releaseMatch = sc >= 5;
+  });
+  list.sort(function (a, b) {
+    if (a.moviehashMatch !== b.moviehashMatch) return a.moviehashMatch ? -1 : 1;
+    if (a.releaseScore !== b.releaseScore) return b.releaseScore - a.releaseScore;
+    if (a.machineTranslated !== b.machineTranslated) return a.machineTranslated ? 1 : -1;
+    if (a.fromTrusted !== b.fromTrusted) return a.fromTrusted ? -1 : 1;
+    return b.downloadCount - a.downloadCount;
+  });
+  return list;
+}
+
+function baseName(path) {
+  var parts = String(path || "").split(/[\\/]/);
+  return parts[parts.length - 1];
+}
+
+// Exact file match first, then the closest release, trusted uploaders, not hearing-impaired, popularity.
 // Machine translations and forced-only files are skipped; without a file match an id search is required.
-function pickBest(results, lang, haveId, season, episode) {
+function pickBest(results, lang, haveId, season, episode, fileName) {
   var c = results.filter(function (r) {
     if (r.language !== lang || r.machineTranslated || r.foreignPartsOnly || !r.fileId) return false;
     if (!r.moviehashMatch && !haveId) return false;
     if (season > 0 && r.season > 0 && (r.season !== season || r.episode !== episode)) return false;
     return true;
   });
+  var file = releaseTraits(fileName);
+  c.forEach(function (r) { r.releaseScore = Math.max(releaseScore(file, releaseTraits(r.release)), releaseScore(file, releaseTraits(r.fileName))); });
   c.sort(function (a, b) {
     if (a.moviehashMatch !== b.moviehashMatch) return a.moviehashMatch ? -1 : 1;
+    if (a.releaseScore !== b.releaseScore) return b.releaseScore - a.releaseScore;
     if (a.fromTrusted !== b.fromTrusted) return a.fromTrusted ? -1 : 1;
     if (a.hearingImpaired !== b.hearingImpaired) return a.hearingImpaired ? 1 : -1;
     return b.downloadCount - a.downloadCount;
@@ -346,12 +404,7 @@ jakplyn.route("GET /item/{id}/search", function (req) {
     if (season > 0 && r.season > 0 && (r.season !== season || r.episode !== episode)) return false;
     return true;
   });
-  list.sort(function (a, b) {
-    if (a.moviehashMatch !== b.moviehashMatch) return a.moviehashMatch ? -1 : 1;
-    if (a.machineTranslated !== b.machineTranslated) return a.machineTranslated ? 1 : -1;
-    if (a.fromTrusted !== b.fromTrusted) return a.fromTrusted ? -1 : 1;
-    return b.downloadCount - a.downloadCount;
-  });
+  rankResults(list, baseName(item.filePath));
   return { json: { language: lang, languages: o.langs, results: list.slice(0, 40) } };
 });
 
@@ -424,7 +477,7 @@ jakplyn.job("missing", function (job) {
           var season = it.kind === "episode" ? it.seasonNum : 0, episode = it.kind === "episode" ? it.episodeNum : 0;
           for (var l = 0; l < missing.length && !stop; l++) {
             var lang = missing[l];
-            var best = pickBest(results, lang, sp.haveId, season, episode);
+            var best = pickBest(results, lang, sp.haveId, season, episode, baseName(it.filePath));
             if (!best) { record(it.id, lang, "none"); notFound++; continue; }
             try {
               downloadTo(o, it, lang, best.fileId);

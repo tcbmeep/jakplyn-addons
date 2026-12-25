@@ -277,7 +277,7 @@ The plugin answers three routes:
 | Route | Answer |
 |---|---|
 | `GET /status` | `{ configured, languages }`: `configured` is false until the plugin can search (an API key is missing, for example); `languages` are codes such as `en`, preferred first. |
-| `GET /item/{id}/search?lang=en` | `{ results: [...] }`, best first. Each result has `fileId`, and may have `release`, `fileName`, `downloadCount`, `moviehashMatch`, `hearingImpaired`, `machineTranslated` and `fromTrusted`. |
+| `GET /item/{id}/search?lang=en` | `{ results: [...] }`, best first. Each result has `fileId`, and may have `release`, `fileName`, `downloadCount`, `moviehashMatch` (made from this exact file), `releaseMatch` (made for the same release: source, resolution, encode, group), `hearingImpaired`, `machineTranslated` and `fromTrusted`. The apps show results in the order given, so put the best match first. |
 | `POST /item/{id}/download` | Body `{ fileId, lang }`. Writes the file with `library.writeSubtitle` and answers `{ saved: true, file }`, the new file's name. |
 
 An error answers with a status of 400 or more and `{ error }`; the apps show `error` to the viewer.
