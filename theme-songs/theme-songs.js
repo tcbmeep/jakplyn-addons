@@ -3,13 +3,14 @@
   "jakplyn": "addon/1",
   "id": "theme-songs",
   "name": "TV Theme Songs",
-  "version": "2.2.0",
+  "version": "2.3.0",
   "author": "JAKPLYN",
   "category": "media",
-  "description": "Plays a show's own theme file (theme.mp3 and similar) when it has one, otherwise downloads the theme with yt-dlp and saves a loudness-normalised MP3 with ffmpeg. Brings its own yt-dlp and deno.",
+  "description": "Plays a show's own theme file (theme.mp3 and similar) when it has one, otherwise downloads the theme with yt-dlp and saves a loudness-normalised MP3 with ffmpeg. Uses the community-reviewed theme from ThemerrDB when the show is listed there. Brings its own yt-dlp and deno.",
   "permissions": {
     "library": true,
-    "ffmpeg": true
+    "ffmpeg": true,
+    "network": ["themerr.lizardbyte.dev"]
   },
   "settings": [
     {
@@ -210,12 +211,12 @@ function recordName(id) {
 }
 
 function readRecord(id) {
-  if (!jakplyn.files.exists(recordName(id))) return { current: "", rejected: [] };
+  if (!jakplyn.files.exists(recordName(id))) return { current: "", source: "", rejected: [] };
   try {
     var r = JSON.parse(jakplyn.files.readText(recordName(id)));
-    return { current: String(r.current || ""), rejected: Array.isArray(r.rejected) ? r.rejected : [] };
+    return { current: String(r.current || ""), source: String(r.source || ""), rejected: Array.isArray(r.rejected) ? r.rejected : [] };
   } catch (e) {
-    return { current: "", rejected: [] };
+    return { current: "", source: "", rejected: [] };
   }
 }
 
@@ -292,6 +293,31 @@ function scoreVideo(show, year, title, durationSec) {
   return score;
 }
 
+// ThemerrDB (github.com/Themerr/ThemerrDB) lists reviewed theme videos by TMDB id. "" when the show
+// is not listed, its video is gone, or a refresh rejected it; the search picks one then.
+function themerrVideo(it, rejected) {
+  var tmdb = String(it.tmdbId || "");
+  if (!/^\d+$/.test(tmdb)) return "";
+  var r;
+  try {
+    r = jakplyn.http.get("https://themerr.lizardbyte.dev/ThemerrDB/tv_shows/themoviedb/" + tmdb + ".json", { timeoutSec: 15, maxBytes: 1048576 });
+  } catch (e) {
+    return "";
+  }
+  if (r.status !== 200) return "";
+  var d;
+  try {
+    d = JSON.parse(r.text);
+  } catch (e) {
+    return "";
+  }
+  var avail = d.youtube_theme_availability || {};
+  if (avail.status && avail.status !== "available") return "";
+  var m = /(?:[?&]v=|youtu\.be\/)([A-Za-z0-9_-]{11})/.exec(String(d.youtube_theme_url || ""));
+  if (!m || (rejected || []).indexOf(m[1]) >= 0) return "";
+  return m[1];
+}
+
 // The best-fitting search result's video id, never one a refresh rejected, or "" when none fits:
 // no theme beats a wrong one.
 function pickVideo(it, rejected, timeoutSec) {
@@ -342,7 +368,12 @@ function download(it, timeoutSec, replace) {
   var fadeStart = dur - 4;
   jakplyn.files.mkdir("themes");
   var raw = "themes/" + it.id + ".raw";
-  var vid = pickVideo(it, rec.rejected, Math.min(60, timeoutSec));
+  var source = "themerrdb";
+  var vid = themerrVideo(it, rec.rejected);
+  if (!vid) {
+    source = "search";
+    vid = pickVideo(it, rec.rejected, Math.min(60, timeoutSec));
+  }
   if (!vid) throw new Error("no theme song found for " + it.title + (rec.rejected.length ? " other than the ones replaced" : ""));
   var args = [
     "--no-playlist", "--no-progress", "--no-colors",
@@ -372,6 +403,7 @@ function download(it, timeoutSec, replace) {
     // Only a finished file gets the name that counts as cached.
     jakplyn.files.move(tmp, cacheName(it.id));
     rec.current = videoId(r.stdout) || vid;
+    rec.source = source;
     writeRecord(it.id, rec);
   } finally {
     removeLeftovers(it.id);
