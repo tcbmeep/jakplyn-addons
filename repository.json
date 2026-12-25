@@ -65,12 +65,12 @@
     {
       "id": "theme-songs",
       "name": "TV Theme Songs",
-      "version": "2.1.1",
+      "version": "2.2.0",
       "kind": "script",
       "description": "Plays a show's own theme file (theme.mp3 and similar) when it has one, otherwise downloads the theme with yt-dlp and saves a loudness-normalised MP3 with ffmpeg. Brings its own yt-dlp and deno.",
       "author": "JAKPLYN",
       "url": "https://raw.githubusercontent.com/tcbmeep/jakplyn-addons/main/theme-songs/theme-songs.js",
-      "sha256": "ac574ee4236d60e820e022a8ff67d0cea0d9967936ffba9b6ac76860adbb6ade"
+      "sha256": "3b6bab075f29d858ce5c639370f3b9fa9f43720a3824bdd3b795ba6390092c15"
     },
     {
       "id": "live-channels",

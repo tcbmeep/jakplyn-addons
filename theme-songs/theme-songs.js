@@ -3,7 +3,7 @@
   "jakplyn": "addon/1",
   "id": "theme-songs",
   "name": "TV Theme Songs",
-  "version": "2.1.1",
+  "version": "2.2.0",
   "author": "JAKPLYN",
   "category": "media",
   "description": "Plays a show's own theme file (theme.mp3 and similar) when it has one, otherwise downloads the theme with yt-dlp and saves a loudness-normalised MP3 with ffmpeg. Brings its own yt-dlp and deno.",
@@ -223,8 +223,89 @@ function writeRecord(id, rec) {
   jakplyn.files.writeText(recordName(id), JSON.stringify(rec));
 }
 
+var SEARCH_RESULTS = 10;
+var AFTER_OK = ["intro", "theme", "opening", "main", "title", "titles", "song", "credits", "credit", "season",
+  "series", "tv", "official", "hd", "4k", "hq", "music", "soundtrack", "ost", "full", "op", "show",
+  "intros", "openings", "sequence", "tune", "score", "the"];
+var BEFORE_BAD = ["in", "of", "and", "a", "an", "to", "for", "on", "at", "with", "vs", "versus", "from", "after", "before", "like"];
+var JUNK = ["compilation", "medley", "all openings", "top 10", "top ten", "tutorial", "piano", "cover", "reaction",
+  "review", "explained", "breakdown", "recap", "trailer", "teaser", "fan made", "fanmade", "parody", "remix",
+  "karaoke", "8 bit", "8bit", "slowed", "ranking", "ranked", "every ", "lego", "guitar", "violin", "drum",
+  "sped up", "nightcore", "1 hour", "10 hours", "extended mix", "loop", "video game", "spoof", "promo"];
+var SEPS = "|-\u2013\u2014:([/~\u2022'\"\u2018\u2019\u201c\u201d";
+
 function searchTerm(it) {
-  return "ytsearch5:" + it.title + " tv show theme song intro";
+  return "ytsearch" + SEARCH_RESULTS + ":\"" + it.title + "\"" + (it.year ? " " + it.year : "") + " tv series opening theme";
+}
+
+function normText(s) {
+  return String(s || "").toLowerCase().replace(/&/g, " and ").replace(/[^a-z0-9]+/g, " ").trim();
+}
+
+// Where the words of name start in the lowercase title, matched as whole words, or -1.
+function wordsAt(low, name) {
+  var words = name.split(" ");
+  var re = new RegExp("(^|[^a-z0-9])(" + words.map(function (w) { return w.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"); }).join("[^a-z0-9]+") + ")(?![a-z0-9])");
+  var m = re.exec(low);
+  return m ? { start: m.index + m[1].length, end: m.index + m[0].length } : null;
+}
+
+// How well a search result fits the show, or -1 when it is not the show's theme. The show's whole
+// name must stand on its own in the video's title (not inside "Sanford and Son" for "The Son"),
+// with a theme word, a theme's length and no compilation, cover or trailer.
+function scoreVideo(show, year, title, durationSec) {
+  var low = String(title || "").toLowerCase();
+  for (var j = 0; j < JUNK.length; j++) if (low.indexOf(JUNK[j]) >= 0) return -1;
+  if (durationSec && (durationSec < 10 || durationSec > 420)) return -1;
+  var base = normText(String(show || "").replace(/\(\d{4}\)/g, " "));
+  var names = [base];
+  if (base.indexOf("the ") === 0 && base.length - 4 >= 6) names.push(base.slice(4));
+  var at = null, name = "";
+  for (var i = 0; i < names.length && !at; i++) {
+    at = wordsAt(low, names[i]);
+    name = names[i];
+  }
+  if (!at || !name) return -1;
+  var before = normText(low.slice(0, at.start)).split(" ");
+  var prev = before[before.length - 1];
+  if (prev && BEFORE_BAD.indexOf(prev) >= 0) return -1;
+  var rest = low.slice(at.end);
+  var after = normText(rest).split(" ");
+  var next = after[0];
+  var sepAfter = /^\s*[^a-z0-9\s]/.test(rest);
+  if (next && !sepAfter && AFTER_OK.indexOf(next) < 0 && !/^(\d{4}|s\d+|\d{1,2})$/.test(next)) return -1;
+  if (name.indexOf(" ") < 0 && name.length <= 6) {
+    // A short one-word name (FROM, See, Lost) must lead the title or follow a separator.
+    var lead = low.slice(0, at.start).replace(/\s+$/, "");
+    if (lead && SEPS.indexOf(lead.charAt(lead.length - 1)) < 0) return -1;
+    if (next === "the") return -1;
+  }
+  if (!/opening|intro|main title|title sequence|titles|theme|credits/.test(low)) return -1;
+  var score = 3;
+  if (/ending|closing|end credits|outro/.test(low)) score -= 2;
+  var nt = normText(low);
+  if (year && (" " + nt + " ").indexOf(" " + year + " ") >= 0) score += 2;
+  var years = nt.match(/\b(19|20)\d\d\b/g) || [];
+  if (year && years.length && years.every(function (y) { return Math.abs(Number(y) - year) > 2; })) score -= 3;
+  if (durationSec >= 20 && durationSec <= 150) score += 1;
+  if (low.indexOf("official") >= 0) score += 1;
+  return score;
+}
+
+// The best-fitting search result's video id, never one a refresh rejected, or "" when none fits:
+// no theme beats a wrong one.
+function pickVideo(it, rejected, timeoutSec) {
+  var r = jakplyn.tools.run("yt-dlp", ["--flat-playlist", "--no-colors", "--print", "%(id)s\t%(duration)s\t%(title)s", searchTerm(it)], { timeoutSec: timeoutSec });
+  if (r.timedOut) throw new Error("the search for " + it.title + " took too long");
+  var best = "", bestScore = -1;
+  var lines = String(r.stdout || "").split(/\r?\n/);
+  for (var i = 0; i < lines.length; i++) {
+    var p = lines[i].split("\t");
+    if (p.length < 3 || !/^[A-Za-z0-9_-]{11}$/.test(p[0]) || rejected.indexOf(p[0]) >= 0) continue;
+    var sc = scoreVideo(it.title, Number(it.year) || 0, p.slice(2).join("\t"), Number(p[1]) || 0);
+    if (sc > bestScore) { best = p[0]; bestScore = sc; }
+  }
+  return best;
 }
 
 function videoId(text) {
@@ -261,26 +342,21 @@ function download(it, timeoutSec, replace) {
   var fadeStart = dur - 4;
   jakplyn.files.mkdir("themes");
   var raw = "themes/" + it.id + ".raw";
+  var vid = pickVideo(it, rec.rejected, Math.min(60, timeoutSec));
+  if (!vid) throw new Error("no theme song found for " + it.title + (rec.rejected.length ? " other than the ones replaced" : ""));
   var args = [
     "--no-playlist", "--no-progress", "--no-colors",
-    "--max-downloads", "1",
     "-f", "bestaudio",
     "--print", "after_move:id",
     "-o", jakplyn.files.path(raw),
   ];
-  if (rec.rejected.length) {
-    args.push("--match-filter", rec.rejected.map(function (v) { return "id!='" + v + "'"; }).join(" & "));
-  }
   var deno = jakplyn.tools.path("deno");
   if (deno) args.push("--js-runtimes", "deno:" + deno);
-  args.push(searchTerm(it));
+  args.push("https://www.youtube.com/watch?v=" + vid);
   try {
-    // Exit code 101 means it stopped after --max-downloads: the normal finish here.
     var r = jakplyn.tools.run("yt-dlp", args, { timeoutSec: timeoutSec });
     if (jakplyn.files.size(raw) <= 0) {
-      var why = r.timedOut ? "the download took too long"
-        : r.code === 0 || r.code === 101 ? (rec.rejected.length ? "no other theme song found" : "no matching video found")
-        : (r.stderr || r.stdout || "exit code " + r.code).trim().split("\n").pop();
+      var why = r.timedOut ? "the download took too long" : (r.stderr || r.stdout || "exit code " + r.code).trim().split("\n").pop();
       throw new Error("no theme song downloaded for " + it.title + ": " + why);
     }
     var tmp = "themes/" + it.id + ".tmp.mp3";
@@ -295,7 +371,7 @@ function download(it, timeoutSec, replace) {
     }
     // Only a finished file gets the name that counts as cached.
     jakplyn.files.move(tmp, cacheName(it.id));
-    rec.current = videoId(r.stdout);
+    rec.current = videoId(r.stdout) || vid;
     writeRecord(it.id, rec);
   } finally {
     removeLeftovers(it.id);
@@ -356,12 +432,8 @@ jakplyn.route("POST /theme/{id}/refresh", function (req) {
   var it = jakplyn.library.item(req.params.id);
   if (!it) return { status: 404, json: { error: "item not found" } };
   if (localTheme(it.id)) return { status: 409, json: { error: "This show's theme is a file in its folder; replace that file instead." } };
+  // A theme with no record (saved before 2.1.0, or imported) names no video to reject.
   var rec = readRecord(it.id);
-  if (!rec.current && cached(it.id)) {
-    // Themes saved before 2.1.0 have no record; their video was the first search result.
-    var first = jakplyn.tools.run("yt-dlp", ["--flat-playlist", "--no-colors", "--print", "id", "ytsearch1:" + it.title + " tv show theme song intro"], { timeoutSec: 60 });
-    rec.current = videoId(first.stdout);
-  }
   if (rec.current && rec.rejected.indexOf(rec.current) < 0) rec.rejected.push(rec.current);
   rec.rejected = rec.rejected.slice(-MAX_REJECTED);
   jakplyn.files.mkdir("themes");
