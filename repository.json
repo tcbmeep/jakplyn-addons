@@ -75,12 +75,12 @@
     {
       "id": "live-channels",
       "name": "24/7 Live Channels",
-      "version": "3.1.0",
+      "version": "3.1.1",
       "kind": "script",
       "description": "Builds 24/7 genre, decade, TV, mixed TV-and-movie, science and nature channels from your own library. Shows play in story order, films rotate without repeats, and family titles stay on family channels.",
       "author": "JAKPLYN",
       "url": "https://raw.githubusercontent.com/tcbmeep/jakplyn-addons/main/live-channels/live-channels.js",
-      "sha256": "ccea804b29c8cf64611f0b3e16d195363ba0a329d6ac28eff5bfc3469e7680e9"
+      "sha256": "0bcc8181029cc6640a515c4eb6a660d891fbdbbf78013e934ba3bbd852baddda"
     },
     {
       "id": "live-news",

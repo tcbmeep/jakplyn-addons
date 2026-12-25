@@ -311,8 +311,9 @@ paths, backslashes) throw.
 ### `jakplyn.library`: needs `library` (or `subtitles`)
 
 An item is
-`{ id, libraryId, kind, title, sortTitle, year, seriesId, seasonNum, episodeNum, overview, genres, tmdbId, imdbId, filePath, fileSize, runtimeSec, dateAdded, contentRating, hasPoster, hasBackdrop }`.
+`{ id, libraryId, kind, title, sortTitle, year, seriesId, seasonNum, episodeNum, overview, genres, tmdbId, imdbId, filePath, fileSize, runtimeSec, fileDurationSec, dateAdded, contentRating, hasPoster, hasBackdrop }`.
 `kind` is `movie`, `series`, `season` or `episode`.
+`runtimeSec` is the metadata's runtime, in rounded minutes, or 0. `fileDurationSec` is how long the file itself plays, once the server has read it; it is missing until then, and on older servers. Use it for anything timed to playback.
 
 | Call | |
 |---|---|

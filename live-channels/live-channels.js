@@ -3,7 +3,7 @@
   "jakplyn": "addon/1",
   "id": "live-channels",
   "name": "24/7 Live Channels",
-  "version": "3.1.0",
+  "version": "3.1.1",
   "author": "JAKPLYN",
   "category": "live",
   "description": "Builds 24/7 genre, decade, TV, mixed TV-and-movie, science and nature channels from your own library. Shows play in story order, films rotate without repeats, and family titles stay on family channels.",
@@ -225,11 +225,18 @@ function shuffle(list, seed) {
   }
 }
 
+// A slot lasts as long as the file plays. The metadata's runtime is rounded minutes, or missing,
+// and a slot longer than its file sends a player that tunes in back into the end of a programme
+// that is over. Servers before fileDurationSec give runtimeSec alone.
 function loadKind(kind, each) {
   for (var offset = 0; ; ) {
     var page = jakplyn.library.items({ kind: kind, limit: 200, offset: offset });
     if (page.items.length === 0) break;
-    for (var i = 0; i < page.items.length; i++) each(page.items[i]);
+    for (var i = 0; i < page.items.length; i++) {
+      var m = page.items[i];
+      if (m.fileDurationSec >= 60) m.runtimeSec = m.fileDurationSec;
+      each(m);
+    }
     offset += page.items.length;
   }
 }
